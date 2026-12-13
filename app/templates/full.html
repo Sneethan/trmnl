@@ -37,10 +37,23 @@
      ════════════════════════════════════════════════════════════════════════════ */
 
   :where(.tv-full) .pid-ls { --pid-inset: 8px; }
-  :where(.tv-full) .pid-header {
-    border-top: 16px solid var(--black);
-    padding: 8px var(--pid-inset);
+  :where(.tv-full) .pid-header,
+  :where(.tv-full) .pid-pt {
+    position: relative;
     box-sizing: border-box;
+  }
+  :where(.tv-full) .pid-header::before,
+  :where(.tv-full) .pid-pt::before {
+    content: "";
+    position: absolute;
+    inset: 0 0 auto;
+    height: var(--pid-line);
+    border-radius: 3px;
+    background: var(--black);
+  }
+  :where(.tv-full) .pid-header {
+    --pid-line: 8px;
+    padding: calc(var(--pid-line) + 8px) var(--pid-inset) 8px;
   }
   :where(.tv-full) .pid-header-row { align-items: flex-start; gap: 12px; }
   :where(.tv-full) .pid-dest { font-size: 46px; font-weight: 700; letter-spacing: -1px; }
@@ -68,8 +81,8 @@
   /* ── Landscape: TRMNL V2/X (lg) ─────────────────────────────────────── */
   .screen--lg :where(.tv-full) .pid-ls { --pid-inset: 10px; }
   .screen--lg :where(.tv-full) .pid-ls .pid-header {
-    border-top-width: 24px;
-    padding-block: 12px;
+    --pid-line: 12px;
+    padding-block: calc(var(--pid-line) + 12px) 12px;
   }
 
   .screen--lg :where(.tv-full) .pid-ls .pid-dest { font-size: 64px; letter-spacing: -1.5px; }
@@ -89,14 +102,13 @@
   /* Flinders Street escalator board. Size the two stacks independently
      so the platform remains aligned even with a two-line destination. */
   :where(.tv-full) .pid-pt {
-    border-top: 18px solid var(--black);
-    padding: 12px 4% 6px;
-    box-sizing: border-box;
+    --pid-line: 9px;
+    padding: calc(var(--pid-line) + 12px) 4% 6px;
     font: 16px/1.15 'Inter', sans-serif;
     color: var(--black);
   }
 
-  .screen--lg :where(.tv-full) .pid-pt { font-size: 21px; border-top-width: 28px; }
+  .screen--lg :where(.tv-full) .pid-pt { font-size: 21px; --pid-line: 14px; }
 
   :where(.tv-full) .esc-header {
     display: grid;
