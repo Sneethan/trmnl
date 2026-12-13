@@ -1,6 +1,10 @@
-<style>
+{% extends "_view.html" %}
+{% set panel = "full" %}
+
+{% block styles %}
+
   /* ── Shared empty state ──────────────────────────────────────────────────── */
-  .pid-empty {
+  :where(.tv-full) .pid-empty {
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -9,576 +13,178 @@
     gap: 10px;
   }
 
-  .pid-empty-msg {
+  :where(.tv-full) .pid-empty-msg {
     font-family: 'Inter', sans-serif;
     font-size: 22px;
     font-weight: 400;
     color: var(--gray-25, #555);
   }
 
-  .pid-empty-sub {
+  :where(.tv-full) .pid-empty-sub {
     font-family: 'Inter', sans-serif;
     font-size: 13px;
     color: var(--gray-50, #999);
   }
 
   /* ── Layout toggle (landscape vs portrait) ───────────────────────────────── */
-  .pid-pt { display: none; width: 100%; }
-  .screen--portrait .pid-ls { display: none; }
-  .screen--portrait .pid-pt { display: flex; flex-direction: column; width: 100%; flex: 1; min-height: 0; }
+  :where(.tv-full) .pid-pt { display: none; width: 100%; }
+  .screen--portrait :where(.tv-full) .pid-ls { display: none; }
+  :where(.tv-full) .pid-ls { display: flex; flex-direction: column; flex: 1; width: 100%; min-height: 0; }
+  .screen--portrait :where(.tv-full) .pid-pt { display: flex; flex-direction: column; width: 100%; flex: 1; min-height: 0; }
 
   /* ════════════════════════════════════════════════════════════════════════════
      LANDSCAPE LAYOUT (TRMNL OG / V2 horizontal)
      ════════════════════════════════════════════════════════════════════════════ */
 
-  .pid-ls .pid-header {
-    border-top: 5px solid var(--black);
-    padding: 14px 0 10px;
-    width: 100%;
+  :where(.tv-full) .pid-ls { --pid-inset: 8px; }
+  :where(.tv-full) .pid-header {
+    border-top: 16px solid var(--black);
+    padding: 8px var(--pid-inset);
+    box-sizing: border-box;
   }
-
-  .pid-ls .pid-header-row {
-    display: flex;
-    justify-content: space-between;
-    align-items: flex-start;
-  }
-
-  .pid-ls .pid-header-info {
-    flex: 1;
-    min-width: 0;
-  }
-
-  .pid-ls .pid-dest {
-    font-family: 'Inter', sans-serif;
-    font-size: 48px;
-    font-weight: 500;
-    color: var(--black);
-    letter-spacing: -1px;
-    line-height: 1.1;
-  }
-
-  .pid-ls .pid-meta {
-    font-family: 'Inter', sans-serif;
-    font-size: 18px;
-    font-weight: 400;
-    color: var(--gray-25, #555);
-    margin-top: 4px;
-  }
-
-  .pid-ls .pid-countdown {
-    background: var(--black);
-    color: var(--white);
-    padding: 10px 22px;
-    text-align: center;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    line-height: 1;
-    flex-shrink: 0;
-  }
-
-  .pid-ls .pid-countdown .time {
-    font-family: 'Inter', sans-serif;
-    font-size: 34px;
-    font-weight: 600;
-  }
-
-  .pid-ls .pid-countdown .period {
-    font-family: 'Inter', sans-serif;
-    font-size: 16px;
-    font-weight: 400;
-    margin-top: 4px;
-  }
-
-  /* Stopping pattern (landscape) */
-  .pid-ls .stopping-pattern {
-    display: flex;
-    width: 100%;
-    background: transparent;
-    border-top: 1px solid var(--gray-60, #bbb);
-    border-bottom: 1px solid var(--gray-60, #bbb);
-  }
-
-  .pid-ls .stop-col {
-    flex: 1;
-    padding: 4px 0;
-    min-width: 0;
-  }
-
-  .pid-ls .stop-col + .stop-col {
-    border-left: 2px solid var(--gray-50, #999);
-  }
-
-  .pid-ls .stop-track-cap {
-    height: 8px;
-    width: 2px;
-    background: var(--gray-25, #555);
-    margin-left: 13px;
-  }
-
-  .pid-ls .stop-row {
-    display: flex;
-    align-items: center;
-    min-height: 21px;
-  }
-
-  .pid-ls .stop-track {
-    width: 28px;
-    flex-shrink: 0;
-    position: relative;
-    align-self: stretch;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-  }
-
-  .pid-ls .stop-track-line {
-    position: absolute;
-    top: 0; bottom: 0; left: 50%;
-    transform: translateX(-50%);
-    width: 2px;
-    background: var(--gray-25, #555);
-  }
-
-  .pid-ls .stop-track-dot {
-    width: 8px;
-    height: 8px;
-    border-radius: 50%;
-    background: var(--gray-25, #555);
-    position: relative;
-    z-index: 1;
-  }
-
-  .pid-ls .stop-name {
-    font-family: 'Inter', sans-serif;
-    font-size: 13px;
-    font-weight: 400;
-    color: var(--gray-15, #333);
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    padding-right: 4px;
-  }
-
-  .pid-ls .stop-row.is-express .stop-track-line { background: var(--gray-60, #bbb); }
-  .pid-ls .stop-row.is-express .stop-track-dot { background: transparent; border: 2px solid var(--gray-60, #bbb); }
-  .pid-ls .stop-row.is-express .stop-name { color: var(--gray-50, #999); }
-
-  .pid-ls .stop-row.is-current { background: var(--gray-25, #555); }
-  .pid-ls .stop-row.is-current .stop-track-line { background: var(--white); }
-  .pid-ls .stop-row.is-current .stop-track-dot { background: var(--white); }
-  .pid-ls .stop-row.is-current .stop-name { color: var(--white); }
-
-  /* Table (landscape) */
-  .pid-ls .table {
-    width: 100%;
-    border-collapse: collapse;
-  }
-
-  .pid-ls .table th {
-    font-family: 'Inter', sans-serif;
-    text-align: left;
-    padding: 8px;
+  :where(.tv-full) .pid-header-row { align-items: flex-start; gap: 12px; }
+  :where(.tv-full) .pid-dest { font-size: 46px; font-weight: 700; letter-spacing: -1px; }
+  :where(.tv-full) .pid-meta { font-size: 18px; margin-top: 4px; }
+  :where(.tv-full) .pid-countdown { padding: 10px 22px; }
+  :where(.tv-full) .pid-countdown .time { font-size: 34px; }
+  :where(.tv-full) .pid-countdown .period { font-size: 16px; margin-top: 4px; }
+  :where(.tv-full) .table th {
+    padding: 8px var(--pid-inset);
     font-size: 11px;
-    font-weight: 600;
-    text-transform: uppercase;
     letter-spacing: 0.5px;
-    color: var(--gray-30, #666);
     border-bottom: 2px solid var(--gray-15, #333);
   }
-
-  .pid-ls .table th:last-child { text-align: right; }
-
-  .pid-ls .table td {
-    font-family: 'Inter', sans-serif;
-    padding: 10px 8px;
+  :where(.tv-full) .table td {
+    padding: 10px var(--pid-inset);
     font-size: 17px;
     font-weight: 500;
-    color: var(--black);
-    border-bottom: 1px solid var(--gray-65, #ccc);
-    vertical-align: middle;
   }
-
-  .pid-ls .table td:last-child { text-align: right; }
-
-  .pid-ls .pid-badge {
-    background: var(--black);
-    color: var(--white);
-    padding: 4px 12px;
-    font-family: 'Inter', sans-serif;
-    font-size: 15px;
-    font-weight: 500;
-    display: inline-block;
-    white-space: nowrap;
-  }
+  :where(.tv-full) .pid-badge { padding: 4px 12px; font-size: 15px; }
+  :where(.tv-full) .stopping-pattern { --pid-track: 28px; --pid-dot: 8px; --pid-cap: 8px; }
+  :where(.tv-full) .stop-col { padding: 4px 0; }
+  :where(.tv-full) .stop-row { min-height: 21px; }
+  :where(.tv-full) .stop-name { font-size: 13px; }
 
   /* ── Landscape: TRMNL V2/X (lg) ─────────────────────────────────────── */
-  .screen--lg .pid-ls .pid-header {
-    border-top-width: 7px;
-    padding: 20px 0 14px;
+  .screen--lg :where(.tv-full) .pid-ls { --pid-inset: 10px; }
+  .screen--lg :where(.tv-full) .pid-ls .pid-header {
+    border-top-width: 24px;
+    padding-block: 12px;
   }
 
-  .screen--lg .pid-ls .pid-dest { font-size: 64px; letter-spacing: -1.5px; }
-  .screen--lg .pid-ls .pid-meta { font-size: 23px; margin-top: 6px; }
-  .screen--lg .pid-ls .pid-countdown { padding: 13px 30px; }
-  .screen--lg .pid-ls .pid-countdown .time { font-size: 46px; }
-  .screen--lg .pid-ls .pid-countdown .period { font-size: 21px; margin-top: 6px; }
+  .screen--lg :where(.tv-full) .pid-ls .pid-dest { font-size: 64px; letter-spacing: -1.5px; }
+  .screen--lg :where(.tv-full) .pid-ls .pid-meta { font-size: 23px; margin-top: 6px; }
+  .screen--lg :where(.tv-full) .pid-ls .pid-countdown { padding: 13px 30px; }
+  .screen--lg :where(.tv-full) .pid-ls .pid-countdown .time { font-size: 46px; }
+  .screen--lg :where(.tv-full) .pid-ls .pid-countdown .period { font-size: 21px; margin-top: 6px; }
 
-  .screen--lg .pid-ls .stop-row { min-height: 27px; }
-  .screen--lg .pid-ls .stop-track { width: 34px; }
-  .screen--lg .pid-ls .stop-track-cap { height: 10px; margin-left: 16px; }
-  .screen--lg .pid-ls .stop-track-dot { width: 10px; height: 10px; }
-  .screen--lg .pid-ls .stop-name { font-size: 16px; }
+  .screen--lg :where(.tv-full) .stopping-pattern { --pid-track: 34px; --pid-dot: 10px; --pid-cap: 10px; }
+  .screen--lg :where(.tv-full) .pid-ls .stop-row { min-height: 27px; }
+  .screen--lg :where(.tv-full) .pid-ls .stop-name { font-size: 16px; }
 
-  .screen--lg .pid-ls .table th { font-size: 13px; padding: 10px; }
-  .screen--lg .pid-ls .table td { font-size: 21px; padding: 13px 10px; }
-  .screen--lg .pid-ls .pid-badge { font-size: 19px; padding: 5px 16px; }
+  .screen--lg :where(.tv-full) .pid-ls .table th { font-size: 13px; padding-block: 10px; }
+  .screen--lg :where(.tv-full) .pid-ls .table td { font-size: 21px; padding-block: 13px; }
+  .screen--lg :where(.tv-full) .pid-ls .pid-badge { font-size: 19px; padding: 5px 16px; }
 
-  /* ════════════════════════════════════════════════════════════════════════════
-     PORTRAIT / ESCALATOR LAYOUT (TRMNL X portrait)
-     Modelled on Melbourne escalator-view PIDs: single-column stops with
-     a left-border track line, followed by a footer of subsequent services.
-     ════════════════════════════════════════════════════════════════════════════ */
-
-  /* Header */
-  .esc-header {
-    border-top: 5px solid var(--black);
-    padding: 14px 0 10px;
-    flex-shrink: 0;
-  }
-
-  .esc-sched {
-    font-family: 'Inter', sans-serif;
-    font-size: 16px;
-    font-weight: 400;
-    color: var(--gray-25, #555);
-    margin-bottom: 4px;
-  }
-
-  .esc-dest-row {
-    display: flex;
-    justify-content: space-between;
-    align-items: flex-start;
-    gap: 14px;
-  }
-
-  .esc-dest {
-    font-family: 'Inter', sans-serif;
-    font-size: 52px;
-    font-weight: 700;
-    line-height: 1.0;
+  /* Flinders Street escalator board. Size the two stacks independently
+     so the platform remains aligned even with a two-line destination. */
+  :where(.tv-full) .pid-pt {
+    border-top: 18px solid var(--black);
+    padding: 12px 4% 6px;
+    box-sizing: border-box;
+    font: 16px/1.15 'Inter', sans-serif;
     color: var(--black);
-    letter-spacing: -1.5px;
-    flex: 1;
-    min-width: 0;
   }
 
-  /* Platform + countdown stacked on the right */
-  .esc-plat-stack {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    flex-shrink: 0;
-    gap: 4px;
+  .screen--lg :where(.tv-full) .pid-pt { font-size: 21px; border-top-width: 28px; }
+
+  :where(.tv-full) .esc-header {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 23%;
+    gap: 0.6em;
+    align-items: start;
+    border-bottom: 3px solid var(--black);
+    padding-bottom: 0.65em;
   }
 
-  .esc-plat-box {
-    background: var(--black);
-    color: var(--white);
-    font-family: 'Inter', sans-serif;
-    font-size: 40px;
+  :where(.tv-full) .esc-sched { font-size: 1.75em; }
+  :where(.tv-full) .esc-dest {
+    font-size: 2.25em;
+    line-height: 1.05;
     font-weight: 700;
-    width: 68px;
-    height: 68px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    line-height: 1;
+    overflow-wrap: anywhere;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
   }
+  :where(.tv-full) .esc-type { margin-top: 0.5em; font-size: 1.25em; }
 
-  .esc-countdown {
+  :where(.tv-full) .esc-platform,
+  :where(.tv-full) .esc-estimate {
     background: var(--black);
     color: var(--white);
-    font-family: 'Inter', sans-serif;
     text-align: center;
-    padding: 5px 10px;
-    width: 68px;
-    display: flex;
-    flex-direction: column;
+    white-space: nowrap;
+    padding-block: 0.13em;
+  }
+  :where(.tv-full) .esc-platform { font-weight: 700; }
+  :where(.tv-full) .esc-header .esc-platform { font-size: 2.6em; }
+  :where(.tv-full) .esc-header .esc-estimate { font-size: 1.18em; margin-top: 3px; }
+
+  :where(.tv-full) .pid-pt .stopping-pattern { border-block: none; }
+  :where(.tv-full) .pid-pt .stop-row { line-height: 1.4; }
+  :where(.tv-full) .pid-pt .stop-name { font-size: 1.15em; }
+
+  :where(.tv-full) .esc-following { margin-top: auto; border-top: 3px solid var(--black); }
+  :where(.tv-full) .esc-dep-row {
+    display: grid;
     align-items: center;
-    line-height: 1;
+    grid-template-columns: 4.6em minmax(0, 1fr) 2.2em 4.9em;
+    gap: 0.3em;
+    margin-top: 0.4em;
+    border-left: 0.38em solid var(--black);
+    padding-left: 0.4em;
   }
-
-  .esc-countdown .time {
-    font-size: 17px;
-    font-weight: 600;
-  }
-
-  .esc-countdown .period {
-    font-size: 11px;
-    font-weight: 400;
-    margin-top: 3px;
-  }
-
-  .esc-type {
-    font-family: 'Inter', sans-serif;
-    font-size: 18px;
-    font-weight: 400;
-    color: var(--gray-25, #555);
-    margin-top: 8px;
-  }
-
-  /* Divider */
-  .esc-divider {
-    width: 100%;
-    height: 2px;
-    background: var(--black);
-    flex-shrink: 0;
-    margin: 4px 0 6px;
-  }
-
-  /* Stopping pattern — single column with left border track */
-  .esc-stops-wrap {
-    flex: 1;
-    overflow: hidden;
-    min-height: 0;
-  }
-
-  .esc-stops {
-    border-left: 5px solid var(--black);
-    margin-left: 8px;
-    height: 100%;
-    overflow: hidden;
-  }
-
-  .esc-stop-row {
-    display: flex;
-    align-items: center;
-    min-height: 30px;
-    padding-left: 14px;
-  }
-
-  .esc-stop-name {
-    font-family: 'Inter', sans-serif;
-    font-size: 22px;
-    font-weight: 400;
-    color: var(--black);
+  :where(.tv-full) .esc-dep-dest { font-weight: 700; }
+  :where(.tv-full) .esc-dep-dest {
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
   }
+{% endblock %}
 
-  .esc-stop-row.is-current .esc-stop-name {
-    background: var(--black);
-    color: var(--white);
-    padding: 1px 8px;
-    font-weight: 700;
-  }
-
-  /* Express stops: track line continues but name is subdued */
-  .esc-stop-row.is-express .esc-stop-name {
-    color: var(--gray-50, #999);
-    font-style: italic;
-  }
-
-  /* Following departures footer */
-  .esc-following {
-    flex-shrink: 0;
-    border-top: 2px solid var(--black);
-    padding-top: 4px;
-    margin-top: 6px;
-  }
-
-  .esc-dep-row {
-    display: flex;
-    align-items: center;
-    padding: 9px 0 9px 14px;
-    border-left: 5px solid var(--black);
-    margin-left: 8px;
-    border-bottom: 1px solid var(--gray-65, #ccc);
-    gap: 10px;
-  }
-
-  .esc-dep-row:last-child { border-bottom: none; }
-
-  .esc-dep-time {
-    font-family: 'Inter', sans-serif;
-    font-size: 15px;
-    color: var(--gray-25, #555);
-    flex-shrink: 0;
-    width: 68px;
-  }
-
-  .esc-dep-dest {
-    font-family: 'Inter', sans-serif;
-    font-size: 18px;
-    font-weight: 600;
-    flex: 1;
-    min-width: 0;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-
-  .esc-dep-plat {
-    background: var(--black);
-    color: var(--white);
-    font-family: 'Inter', sans-serif;
-    font-size: 14px;
-    font-weight: 700;
-    padding: 3px 8px;
-    flex-shrink: 0;
-  }
-
-  .esc-dep-badge {
-    background: var(--black);
-    color: var(--white);
-    padding: 4px 12px;
-    font-family: 'Inter', sans-serif;
-    font-size: 15px;
-    font-weight: 500;
-    white-space: nowrap;
-    flex-shrink: 0;
-    min-width: 68px;
-    text-align: center;
-  }
-</style>
-
-<div class="layout layout--col layout--stretch-x">
-  <!-- refresh_slot={{ refresh_slot }} rendered_at={{ rendered_at_utc }} -->
-
-  <!-- ══ LANDSCAPE LAYOUT ══════════════════════════════════════════════════ -->
-  <div class="pid-ls" style="display:flex;flex-direction:column;flex:1;width:100%;min-height:0;">
-    {% if departures %}
-
-    <div class="pid-header">
-      <div class="pid-header-row">
-        <div class="pid-header-info">
-          <div class="pid-dest">{{ departures[0].destination }}</div>
-          <div class="pid-meta">{% if departures[0].train_type == "Ltd Express" %}Ltd Express{% else %}Stops All Stations{% endif %} · Platform {{ departures[0].platform_label }}</div>
-        </div>
-        {% set t = departures[0].estimated_time.split(' ') %}
-        <div class="pid-countdown">
-          <span class="time">{{ t[0] }}</span>
-          <span class="period">{{ t[1] }}</span>
-        </div>
-      </div>
-    </div>
-
-    {% if stop_columns %}
-    <div class="stopping-pattern">
-      {% for column in stop_columns %}
-      <div class="stop-col">
-        <div class="stop-track-cap"></div>
-        {% for stop in column %}
-        <div class="stop-row {% if stop.is_current %}is-current{% elif stop.is_express %}is-express{% endif %}">
-          <div class="stop-track">
-            <div class="stop-track-line"></div>
-            <div class="stop-track-dot"></div>
-          </div>
-          <span class="stop-name">{{ stop.name }}</span>
-        </div>
-        {% endfor %}
-        <div class="stop-track-cap"></div>
-      </div>
-      {% endfor %}
-    </div>
-    {% endif %}
-
-    {% if departures|length > 1 %}
-    <div style="width:100%;flex:1;min-height:0;">
-      <table class="table" data-table-limit="true" data-table-max-height="auto">
-        <thead>
-          <tr>
-            <th>Time</th>
-            <th>Destination</th>
-            <th>Type</th>
-            <th>Plat</th>
-            <th>Departs</th>
-          </tr>
-        </thead>
-        <tbody>
-          {% for dep in departures[1:] %}
-          <tr>
-            <td>{{ dep.scheduled_time }}</td>
-            <td>{{ dep.destination }}</td>
-            <td>{{ dep.train_type }}</td>
-            <td>{{ dep.platform_label }}</td>
-            <td><span class="pid-badge">{{ dep.estimated_time }}</span></td>
-          </tr>
-          {% endfor %}
-        </tbody>
-      </table>
-    </div>
-    {% endif %}
-
-    {% else %}
-    <div class="pid-empty">
-      <span class="pid-empty-msg">No departures available</span>
-      <span class="pid-empty-sub">Updated {{ updated_at }}</span>
-    </div>
-    {% endif %}
+{% block content %}
+  <div class="pid-ls">
+    {{ pid.board(departures, stop_columns) }}
   </div>
 
-  <!-- ══ PORTRAIT / ESCALATOR LAYOUT ══════════════════════════════════════ -->
   <div class="pid-pt">
-    {% if departures %}
-
     <div class="esc-header">
-      <span class="esc-sched">{{ departures[0].scheduled_time }}</span>
-      <div class="esc-dest-row">
-        <div class="esc-dest">{{ departures[0].destination }}</div>
-        <div class="esc-plat-stack">
-          <div class="esc-plat-box">{{ departures[0].platform_label }}</div>
-          {% set t = departures[0].estimated_time.split(' ') %}
-          <div class="esc-countdown">
-            <span class="time">{{ t[0] }}</span>
-            <span class="period">{{ t[1] }}</span>
-          </div>
-        </div>
+      <div>
+        <div class="esc-sched">{{ first.scheduled_time }}</div>
+        <div class="esc-dest" data-clamp="2">{{ first.destination }}</div>
+        <div class="esc-type">{{ pid.service(first) }}</div>
       </div>
-      <div class="esc-type">{% if departures[0].train_type == "Ltd Express" %}Ltd Express{% else %}Stops All Stations{% endif %}</div>
-    </div>
-
-    <div class="esc-divider"></div>
-
-    {% if stop_columns %}
-    <div class="esc-stops-wrap">
-      <div class="esc-stops">
-        {% for col in stop_columns %}{% for stop in col %}
-        <div class="esc-stop-row{% if stop.is_current %} is-current{% elif stop.is_express %} is-express{% endif %}">
-          <span class="esc-stop-name">{{ stop.name }}</span>
-        </div>
-        {% endfor %}{% endfor %}
+      <div>
+        <div class="esc-platform">{{ first.platform_label if first.platform_label != "" else "–" }}</div>
+        <div class="esc-estimate">{{ first.estimated_time }}</div>
       </div>
     </div>
-    {% endif %}
+
+    {{ pid.balanced_pattern(stop_columns, single_column_limit=15) }}
 
     {% if departures|length > 1 %}
     <div class="esc-following">
-      {% for dep in departures[1:] %}
+      {% for dep in departures[1:5] %}
       <div class="esc-dep-row">
-        <span class="esc-dep-time">{{ dep.scheduled_time }}</span>
+        <span>{{ dep.scheduled_time }}</span>
         <span class="esc-dep-dest">{{ dep.destination }}</span>
-        <span class="esc-dep-plat">{{ dep.platform_label }}</span>
-        <span class="esc-dep-badge">{{ dep.estimated_time }}</span>
+        <span class="esc-platform">{{ dep.platform_label if dep.platform_label != "" else "–" }}</span>
+        <span class="esc-estimate">{{ dep.estimated_time }}</span>
       </div>
       {% endfor %}
     </div>
     {% endif %}
-
-    {% else %}
-    <div class="pid-empty">
-      <span class="pid-empty-msg">No departures available</span>
-      <span class="pid-empty-sub">Updated {{ updated_at }}</span>
-    </div>
-    {% endif %}
   </div>
-
-</div>
-
-<div class="title_bar">
-  <img class="image" src="https://cdn.getminted.cc/transitvic_black.png" />
-  <span class="title">{{ station_name }}</span>
-  <span class="instance">Updated {{ updated_at }}</span>
-</div>
+{% endblock %}

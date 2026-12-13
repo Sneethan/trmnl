@@ -1,0 +1,44 @@
+{% import "_pid.html" as pid %}
+<style>
+  /* The PID uses physical ink colours. Reverse them only inside this
+     layout, leaving the framework title bar and other mashup slots alone. */
+  .screen--dark-mode .tv-{{ panel }} {
+    --black: #fff;
+    --white: #000;
+    --gray-15: #eee;
+    --gray-25: #ddd;
+    --gray-30: #ccc;
+    --gray-35: #bbb;
+    --gray-45: #aaa;
+    --gray-50: #999;
+    --gray-60: #777;
+    --gray-65: #666;
+    color: var(--black);
+  }
+  {% if panel != "half_horizontal" %}
+  {% include "_board.css" %}
+  {% endif %}
+  {% if panel != "quadrant" %}
+  {% include "_pattern.css" %}
+  {% endif %}
+  {% block styles %}{% endblock %}
+</style>
+
+<div class="layout layout--col layout--stretch-x tv-{{ panel }}">
+  <!-- refresh_slot={{ refresh_slot }} rendered_at={{ rendered_at_utc }} -->
+  {% if departures %}
+    {% set first = departures[0] %}
+    {% block content scoped %}{% endblock %}
+  {% elif panel == "full" %}
+    <div class="pid-ls">{{ pid.empty(updated_at) }}</div>
+    <div class="pid-pt">{{ pid.empty(updated_at) }}</div>
+  {% else %}
+    {{ pid.empty(short=panel == "quadrant") }}
+  {% endif %}
+</div>
+
+<div class="title_bar">
+  <img class="image" src="https://cdn.getminted.cc/transitvic_black.png" alt="" />
+  <span class="title">{{ station_name }}</span>
+  <span class="instance">Updated {{ updated_at }}</span>
+</div>

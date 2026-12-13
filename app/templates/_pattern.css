@@ -1,0 +1,59 @@
+  /* Track and stop markers */
+  :where(.tv-{{ panel }}) .stopping-pattern {
+    display: flex;
+    width: 100%;
+    background: transparent;
+    border-top: 1px solid var(--gray-60, #bbb);
+    border-bottom: 1px solid var(--gray-60, #bbb);
+  }
+  :where(.tv-{{ panel }}) .stop-col { flex: 1; min-width: 0; }
+  :where(.tv-{{ panel }}) .stop-col + .stop-col { border-left: 2px solid var(--gray-50, #999); }
+  :where(.tv-{{ panel }}) .stop-track-cap {
+    width: 2px;
+    height: var(--pid-cap);
+    margin-left: calc(var(--pid-track) / 2 - 1px);
+    background: var(--gray-25, #555);
+  }
+  :where(.tv-{{ panel }}) .stop-row { display: flex; align-items: center; }
+  :where(.tv-{{ panel }}) .stop-track {
+    width: var(--pid-track);
+    flex-shrink: 0;
+    position: relative;
+    align-self: stretch;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  :where(.tv-{{ panel }}) .stop-track-line {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 2px;
+    background: var(--gray-25, #555);
+  }
+  :where(.tv-{{ panel }}) .stop-track-dot {
+    width: var(--pid-dot);
+    height: var(--pid-dot);
+    border-radius: 50%;
+    background: var(--gray-25, #555);
+    position: relative;
+    z-index: 1;
+  }
+  :where(.tv-{{ panel }}) .stop-name {
+    font-family: 'Inter', sans-serif;
+    font-weight: 400;
+    color: var(--gray-15, #333);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    padding-right: 4px;
+  }
+  :where(.tv-{{ panel }}) .stop-row.is-express .stop-track-line { background: var(--gray-60, #bbb); }
+  :where(.tv-{{ panel }}) .stop-row.is-express .stop-track-dot { background: transparent; border: 2px solid var(--gray-60, #bbb); }
+  :where(.tv-{{ panel }}) .stop-row.is-express .stop-name { color: var(--gray-50, #999); }
+  :where(.tv-{{ panel }}) .stop-row.is-current { background: var(--gray-25, #555); }
+  :where(.tv-{{ panel }}) .stop-row.is-current .stop-track-line { background: var(--white); }
+  :where(.tv-{{ panel }}) .stop-row.is-current .stop-track-dot { background: var(--white); }
+  :where(.tv-{{ panel }}) .stop-row.is-current .stop-name { color: var(--white); }

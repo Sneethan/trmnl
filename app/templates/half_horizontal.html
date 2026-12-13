@@ -1,14 +1,21 @@
-<style>
+{% extends "_view.html" %}
+{% set panel = "half_horizontal" %}
+
+{% block styles %}
+
   /* Half-horizontal PID layout (800×240) — two-panel design */
-  .hh-wrap {
+  :where(.tv-half_horizontal) .hh-wrap {
     display: flex;
     width: 100%;
     height: 100%;
+    box-sizing: border-box;
+    border-top: 10px solid var(--black);
+    padding: 6px 1% 0;
     overflow: hidden;
   }
 
   /* ── LEFT PANEL (next departure + stopping pattern) ── */
-  .hh-left {
+  :where(.tv-half_horizontal) .hh-left {
     flex: 0 0 70%;
     display: flex;
     flex-direction: column;
@@ -18,23 +25,23 @@
     min-width: 0;
   }
 
-  .hh-next {
+  :where(.tv-half_horizontal) .hh-next {
     display: flex;
     align-items: center;
     justify-content: space-between;
     padding-bottom: 5px;
-    border-bottom: 1px solid var(--gray-60, #bbb);
+    border-bottom: 2px solid var(--black);
     flex-shrink: 0;
   }
 
-  .hh-next-info {
+  :where(.tv-half_horizontal) .hh-next-info {
     flex: 1;
     min-width: 0;
   }
 
-  .hh-dest {
+  :where(.tv-half_horizontal) .hh-dest {
     font-family: 'Inter', sans-serif;
-    font-size: 24px;
+    font-size: 27px;
     font-weight: 700;
     line-height: 1.1;
     white-space: nowrap;
@@ -42,61 +49,36 @@
     text-overflow: ellipsis;
   }
 
-  .hh-meta {
+  :where(.tv-half_horizontal) .hh-meta {
     font-family: 'Inter', sans-serif;
-    font-size: 11px;
+    font-size: 12px;
     font-weight: 400;
     color: var(--gray-25, #555);
     margin-top: 2px;
   }
 
-  /* Stopping pattern grid */
-  .hh-stops {
-    flex: 1;
-    display: flex;
-    align-items: flex-start;
-    overflow: hidden;
-    margin-top: 5px;
-    gap: 0;
-  }
-
-  .hh-col {
-    flex: 1;
-    min-width: 0;
-    padding-left: 7px;
-    border-left: 2px solid var(--gray-45, #888);
-  }
-
-  .hh-col:first-child {
-    border-left: none;
-    padding-left: 0;
-  }
-
-  .hh-stop {
-    font-family: 'Inter', sans-serif;
-    font-size: 10.5px;
-    font-weight: 400;
-    line-height: 1.55;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    color: var(--black);
-  }
-
-  .hh-stop.is-current {
-    font-weight: 700;
+  :where(.tv-half_horizontal) .hh-estimate {
     background: var(--black);
     color: var(--white);
-    padding: 0 3px;
+    font: 400 20px/1.15 'Inter', sans-serif;
+    padding: 5px 10px;
+    margin-left: 6px;
+    white-space: nowrap;
   }
+  .screen--lg :where(.tv-half_horizontal) .hh-estimate { font-size: 26px; }
+  .screen--lg :where(.tv-half_horizontal) .hh-wrap { border-top-width: 16px; }
 
-  .hh-stop.is-express {
-    color: var(--gray-50, #999);
-    font-style: italic;
+  :where(.tv-half_horizontal) .stopping-pattern {
+    --pid-track: 18px;
+    --pid-dot: 6px;
+    --pid-cap: 5px;
+    border-block: none;
+    font-size: 11px;
+    line-height: 1.38;
   }
 
   /* ── RIGHT PANEL (following departures + clock) ── */
-  .hh-right {
+  :where(.tv-half_horizontal) .hh-right {
     flex: 1;
     display: flex;
     flex-direction: column;
@@ -105,14 +87,14 @@
     min-width: 0;
   }
 
-  .hh-following {
+  :where(.tv-half_horizontal) .hh-following {
     flex: 1;
     display: flex;
     flex-direction: column;
     overflow: hidden;
   }
 
-  .hh-dep-row {
+  :where(.tv-half_horizontal) .hh-dep-row {
     flex: 1;
     display: flex;
     flex-direction: column;
@@ -122,56 +104,54 @@
     overflow: hidden;
   }
 
-  .hh-dep-row:last-child {
+  :where(.tv-half_horizontal) .hh-dep-row:last-child {
     border-bottom: none;
   }
 
-  .hh-dep-top {
-    display: flex;
+  :where(.tv-half_horizontal) .hh-dep-top {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
     align-items: center;
-    justify-content: space-between;
-    gap: 4px;
+    column-gap: 4px;
   }
 
-  .hh-dep-time {
+  :where(.tv-half_horizontal) .hh-dep-time {
     font-family: 'Inter', sans-serif;
-    font-size: 10px;
+    font-size: 11px;
     color: var(--gray-25, #555);
     white-space: nowrap;
-    flex-shrink: 0;
   }
 
-  .hh-dep-dest {
+  :where(.tv-half_horizontal) .hh-dep-dest {
     font-family: 'Inter', sans-serif;
-    font-size: 13px;
+    font-size: 14px;
     font-weight: 700;
-    flex: 1;
     min-width: 0;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
   }
 
-  .hh-dep-badge {
+  :where(.tv-half_horizontal) .hh-dep-badge {
+    grid-area: 1 / 2 / 3 / 3;
     background: var(--black);
     color: var(--white);
     padding: 2px 7px;
     font-family: 'Inter', sans-serif;
-    font-size: 11px;
-    font-weight: 600;
+    font-size: 13px;
+    font-weight: 400;
     white-space: nowrap;
-    flex-shrink: 0;
   }
 
-  .hh-dep-type {
+  :where(.tv-half_horizontal) .hh-dep-type {
     font-family: 'Inter', sans-serif;
-    font-size: 10px;
+    font-size: 11px;
     color: var(--gray-25, #555);
     margin-top: 1px;
   }
 
   /* Clock */
-  .hh-clock {
+  :where(.tv-half_horizontal) .hh-clock {
     border: 2px solid var(--black);
     text-align: center;
     padding: 4px 6px;
@@ -179,18 +159,18 @@
     margin-top: 4px;
   }
 
-  .hh-clock-time {
+  :where(.tv-half_horizontal) .hh-clock-time {
     font-family: 'Inter', sans-serif;
-    font-size: 21px;
-    font-weight: 700;
+    font-size: 22px;
+    font-weight: 400;
     line-height: 1;
   }
 
-  /* Extra row only on lg */
-  .hh-dep-row.dep-extra { display: none; }
+  /* Two following services on OG, up to four on larger displays. */
+  :where(.tv-half_horizontal) .hh-dep-row.dep-extra { display: none; }
 
   /* Empty state */
-  .pid-empty {
+  :where(.tv-half_horizontal) .pid-empty {
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -198,7 +178,7 @@
     flex: 1;
     gap: 6px;
   }
-  .pid-empty-msg {
+  :where(.tv-half_horizontal) .pid-empty-msg {
     font-family: 'Inter', sans-serif;
     font-size: 16px;
     font-weight: 400;
@@ -206,86 +186,70 @@
   }
 
   /* ── TRMNL V2/X (lg, 1024px+) ─────────────────────────────────────────── */
-  .screen--lg .hh-dest {
+  .screen--lg :where(.tv-half_horizontal) .hh-dest {
     font-size: 32px;
   }
 
-  .screen--lg .hh-meta {
+  .screen--lg :where(.tv-half_horizontal) .hh-meta {
     font-size: 14px;
     margin-top: 3px;
   }
 
-  .screen--lg .hh-stop {
+  .screen--lg :where(.tv-half_horizontal) .stopping-pattern {
     font-size: 13px;
     line-height: 1.6;
   }
 
-  .screen--lg .hh-dep-dest {
+  .screen--lg :where(.tv-half_horizontal) .hh-dep-dest {
     font-size: 17px;
   }
 
-  .screen--lg .hh-dep-time {
+  .screen--lg :where(.tv-half_horizontal) .hh-dep-time {
     font-size: 13px;
   }
 
-  .screen--lg .hh-dep-badge {
+  .screen--lg :where(.tv-half_horizontal) .hh-dep-badge {
     font-size: 14px;
     padding: 3px 10px;
   }
 
-  .screen--lg .hh-dep-type {
+  .screen--lg :where(.tv-half_horizontal) .hh-dep-type {
     font-size: 12px;
   }
 
-  .screen--lg .hh-clock-time {
+  .screen--lg :where(.tv-half_horizontal) .hh-clock-time {
     font-size: 28px;
   }
 
-  .screen--lg .hh-dep-row.dep-extra {
+  .screen--lg :where(.tv-half_horizontal) .hh-dep-row.dep-extra {
     display: flex;
   }
-</style>
+{% endblock %}
 
-<div class="layout layout--col layout--stretch-x">
-  <!-- refresh_slot={{ refresh_slot }} rendered_at={{ rendered_at_utc }} -->
-  {% if departures %}
+{% block content %}
   <div class="hh-wrap">
-
-
     <!-- LEFT: next departure + stopping pattern -->
     <div class="hh-left">
       <div class="hh-next">
         <div class="hh-next-info">
-          <div class="hh-dest">{{ departures[0].destination }}</div>
-          <div class="hh-meta">{{ departures[0].train_type }} · Platform {{ departures[0].platform_label }}</div>
+          <div class="hh-dest">{{ first.destination }}</div>
+          <div class="hh-meta">{{ first.train_type }} · Platform {{ first.platform_label }}</div>
         </div>
+        <span class="hh-estimate">{{ first.estimated_time }}</span>
       </div>
 
-      {% if stop_columns %}
-      <div class="hh-stops">
-        {% for col in stop_columns %}
-        <div class="hh-col">
-          {% for stop in col %}
-          <div class="hh-stop {% if stop.is_current %}is-current{% elif stop.is_express %}is-express{% endif %}">
-            {{ stop.name }}
-          </div>
-          {% endfor %}
-        </div>
-        {% endfor %}
-      </div>
-      {% endif %}
+      {% if stop_columns %}{{ pid.pattern(stop_columns) }}{% endif %}
     </div>
 
     <!-- RIGHT: following departures + clock -->
     <div class="hh-right">
       <div class="hh-following">
-        {% for dep in departures[1:] %}
+        {% for dep in departures[1:5] %}
         <div class="hh-dep-row{% if loop.index >= 3 %} dep-extra{% endif %}">
           <div class="hh-dep-top">
             <span class="hh-dep-time">{{ dep.scheduled_time }}</span>
             <span class="hh-dep-dest">{{ dep.destination }}</span>
-            {% set t2 = dep.estimated_time.split(' ') %}
-            <span class="hh-dep-badge">{{ t2[0] }} {{ t2[1] }}</span>
+            <span class="hh-dep-badge">{{ dep.estimated_time }}</span>
           </div>
           <div class="hh-dep-type">{{ dep.train_type }}</div>
         </div>
@@ -298,15 +262,4 @@
     </div>
 
   </div>
-  {% else %}
-  <div class="pid-empty">
-    <span class="pid-empty-msg">No departures available</span>
-  </div>
-  {% endif %}
-</div>
-
-<div class="title_bar">
-  <img class="image" src="https://cdn.getminted.cc/transitvic_black.png" />
-  <span class="title">{{ station_name }}</span>
-  <span class="instance">Updated {{ updated_at }}</span>
-</div>
+{% endblock %}

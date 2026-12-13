@@ -28,7 +28,7 @@ _pending_settings: dict[str, dict] = {}
 _template_dir = os.path.join(os.path.dirname(__file__), "templates")
 jinja_env = jinja2.Environment(
     loader=jinja2.FileSystemLoader(_template_dir),
-    autoescape=False,
+    autoescape=jinja2.select_autoescape(["html"]),
 )
 
 
@@ -104,9 +104,25 @@ def _build_render_context(data: dict) -> dict:
     rendered_at_utc = datetime.fromtimestamp(render_slot * freshness_seconds, tz=timezone.utc)
     context = dict(data)
     context["rendered_at_utc"] = rendered_at_utc.isoformat()
-    context["rendered_at"] = rendered_at_utc.astimezone(MELBOURNE_TZ).strftime("%I:%M %p").lstrip("0").lower()
     context["refresh_slot"] = render_slot
     return context
+
+
+VIEW_TEMPLATES = {
+    "markup": "full.html",
+    "markup_half_horizontal": "half_horizontal.html",
+    "markup_half_vertical": "half_vertical.html",
+    "markup_quadrant": "quadrant.html",
+}
+
+
+def render_views(data: dict) -> dict[str, str]:
+    """Render all TRMNL slots with the same snapshot and refresh marker."""
+    context = _build_render_context(data)
+    return {
+        key: jinja_env.get_template(template).render(**context)
+        for key, template in VIEW_TEMPLATES.items()
+    }
 
 
 def _validate_route_type(route_type: int) -> int:
@@ -450,25 +466,9 @@ async def trmnl_markup(request: Request):
     if not user:
         return JSONResponse({"error": "User not found"}, status_code=404)
 
-    data = _build_render_context(
-        await _get_fresh_data(user, force_refresh=_should_force_refresh(request, form))
-    )
-
-    # TRMNL expects these exact keys
-    layout_map = {
-        "markup": "full",
-        "markup_half_horizontal": "half_horizontal",
-        "markup_half_vertical": "half_vertical",
-        "markup_quadrant": "quadrant",
-    }
-
-    result = {}
-    for response_key, template_name in layout_map.items():
-        template = jinja_env.get_template(f"{template_name}.html")
-        result[response_key] = template.render(**data)
-
+    data = await _get_fresh_data(user, force_refresh=_should_force_refresh(request, form))
     return JSONResponse(
-        result,
+        render_views(data),
         headers={
             "Cache-Control": "no-store, no-cache, must-revalidate, max-age=0",
             "Pragma": "no-cache",

@@ -75,7 +75,6 @@ class PTVClient:
         departures = []
 
         for dep in data.get("departures", []):
-            route = data.get("routes", {}).get(str(dep["route_id"]), {})
             run = data.get("runs", {}).get(str(dep["run_id"]), {})
             direction = data.get("directions", {}).get(str(dep["direction_id"]), {})
 
@@ -90,10 +89,9 @@ class PTVClient:
             else:
                 departure_time = scheduled
 
-            now = datetime.now(timezone.utc)
-            minutes_until = int((departure_time - now).total_seconds() / 60)
-
-            destination = run.get("destination_name", direction.get("direction_name", "Unknown"))
+            destination = run.get("destination_name") or direction.get("direction_name") or "Unknown"
+            platform = dep.get("platform_number")
+            is_express = (run.get("express_stop_count") or 0) > 0
 
             departures.append({
                 "destination": _clean_stop_name(destination),
@@ -101,13 +99,10 @@ class PTVClient:
                 "estimated_time": departure_time.astimezone(MELBOURNE_TZ).strftime("%I:%M %p").lstrip("0").lower(),
                 "scheduled_departure_utc": scheduled.astimezone(timezone.utc).isoformat(),
                 "estimated_departure_utc": departure_time.astimezone(timezone.utc).isoformat(),
-                "minutes_until": max(0, minutes_until),
-                "platform": dep.get("platform_number") or "",
-                "is_express": run.get("express_stop_count", 0) > 0,
-                "train_type": "Ltd Express" if run.get("express_stop_count", 0) > 0 else "Stops All",
+                "platform": "" if platform is None else platform,
+                "is_express": is_express,
+                "train_type": "Ltd Express" if is_express else "Stops All",
                 "run_ref": dep.get("run_ref", ""),
-                "route_id": dep["route_id"],
-                "direction_id": dep["direction_id"],
             })
 
         return departures

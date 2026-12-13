@@ -20,7 +20,7 @@ docker build -t ptv-trmnl .
 docker-compose up
 ```
 
-No test suite exists currently.
+Run the offline view tests with `python -m unittest discover -s tests`.
 
 ## Environment Variables
 

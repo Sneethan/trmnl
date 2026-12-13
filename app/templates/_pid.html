@@ -1,0 +1,96 @@
+{% macro empty(updated_at=none, short=false) %}
+  <div class="pid-empty">
+    <span class="pid-empty-msg">{{ "No departures" if short else "No departures available" }}</span>
+    {% if updated_at is not none %}
+    <span class="pid-empty-sub">Updated {{ updated_at }}</span>
+    {% endif %}
+  </div>
+{% endmacro %}
+
+{% macro service(dep, compact=false) -%}
+  {{ "Ltd Express" if dep.train_type == "Ltd Express" else ("Stops All" if compact else "Stops All Stations") }}
+{%- endmacro %}
+
+{% macro countdown(dep, css_class) %}
+  {% set time, _, period = dep.estimated_time.partition(" ") %}
+  <div class="{{ css_class }}">
+    <span class="time">{{ time }}</span>
+    <span class="period">{{ period }}</span>
+  </div>
+{% endmacro %}
+
+{% macro stop_class(stop) -%}
+  {% if stop.is_current %} is-current{% elif stop.is_express %} is-express{% endif %}
+{%- endmacro %}
+
+{% macro pattern(columns) %}
+  <div class="stopping-pattern">
+    {% for column in columns %}
+    <div class="stop-col">
+      <div class="stop-track-cap"></div>
+      {% for stop in column %}
+      <div class="stop-row{{ stop_class(stop) }}">
+        <div class="stop-track">
+          <div class="stop-track-line"></div>
+          <div class="stop-track-dot"></div>
+        </div>
+        <span class="stop-name">{{ stop.name }}</span>
+      </div>
+      {% endfor %}
+      <div class="stop-track-cap"></div>
+    </div>
+    {% endfor %}
+  </div>
+{% endmacro %}
+
+{% macro following(rows, compact, table_size) %}
+  <div class="pid-table">
+    <table class="table{% if table_size %} table--{{ table_size }}{% endif %}" data-table-limit="true" data-table-max-height="auto" data-table-overflow-counter="false">
+      <thead>
+        <tr>
+          <th>Time</th>
+          <th>{{ "Dest" if compact else "Destination" }}</th>
+          {% if not compact %}<th>Type</th>{% endif %}
+          <th>Plat</th>
+          <th>Departs</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for dep in rows %}
+        <tr>
+          <td>{{ dep.scheduled_time }}</td>
+          <td>{{ dep.destination }}</td>
+          {% if not compact %}<td>{{ dep.train_type }}</td>{% endif %}
+          <td>{{ dep.platform_label }}</td>
+          <td><span class="pid-badge">{{ dep.estimated_time }}</span></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+{% endmacro %}
+
+{% macro balanced_pattern(stop_columns, single_column_limit) %}
+  {% if stop_columns %}
+    {% set stops = stop_columns | sum(start=[]) %}
+    {{ pattern(stops | slice(2 if stops|length > single_column_limit else 1)) }}
+  {% endif %}
+{% endmacro %}
+
+{% macro header(first, compact) %}
+  <div class="pid-header">
+    <div class="pid-header-row">
+      <div class="pid-header-info">
+        <div class="pid-dest">{{ first.destination }}</div>
+        <div class="pid-meta">{{ service(first, compact) }} · {{ "Plat" if compact else "Platform" }} {{ first.platform_label }}</div>
+      </div>
+      {{ countdown(first, "pid-countdown") }}
+    </div>
+  </div>
+{% endmacro %}
+
+{% macro board(departures, columns, compact=false, table_size=none) %}
+  {{ header(departures[0], compact) }}
+  {% if columns %}{{ pattern(columns) }}{% endif %}
+  {% if departures|length > 1 %}{{ following(departures[1:], compact, table_size) }}{% endif %}
+{% endmacro %}

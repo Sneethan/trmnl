@@ -20,7 +20,7 @@ A Python/FastAPI backend that fetches Melbourne train departure data from the PT
 
 ### Push Mode (Single User)
 
-Set `TRMNL_WEBHOOK_URL` in your environment. On startup the app fetches PTV data and pushes rendered markup to the TRMNL webhook. APScheduler repeats this on your configured interval.
+Set `TRMNL_WEBHOOK_URL` in your environment. On startup the app fetches PTV data and pushes it as `merge_variables` to the TRMNL webhook. APScheduler repeats this on your configured interval.
 
 Best for: self-hosted, personal use.
 
@@ -143,9 +143,17 @@ Four layout variants are rendered for each request:
 | `half_vertical.html` | 400×480 | `markup_half_vertical` |
 | `quadrant.html` | 400×240 | `markup_quadrant` |
 
-`full.html` contains two layout blocks:
-- **Landscape** — multi-column stopping pattern + departure table (default)
-- **Portrait** — single-column track-line stops + footer departures, shown on `.screen--portrait`
+Each template inherits one layout and a sibling title bar from `_view.html`. The PID components live in `_pid.html`. Shared board styles in `_board.css` use a view-specific selector to keep them inside their mashup slot.
+
+The full view switches between a landscape platform board and a portrait escalator board using `.screen--portrait`. The portrait layout follows [TransportVic’s pre-platform portrait display](https://github.com/TransportVic/vic-pid/blob/master/static/css/metro-lcd/pre-plat-portrait.css). It shows the scheduled time and destination beside the platform and estimated time, followed by one column of up to 15 stops or two balanced columns for longer patterns. Up to four following departures appear at the bottom.
+
+### Display data and tests
+
+- `station_name` is the configured station string. `updated_at`, `scheduled_time` and `estimated_time` are Melbourne local time strings such as `9:12 am`. A missing estimate uses the scheduled time. The corresponding `scheduled_departure_utc` and `estimated_departure_utc` fields are ISO 8601 UTC timestamps for cache expiry.
+- `departures` contains up to six services in PTV response order. The first drives the header. An empty list shows the no-departures message. Each row has a destination string, a `train_type` label, a boolean `is_express` and matching `platform` and `platform_label` values. A missing platform is an empty string. Zero is preserved.
+- `stop_columns` holds up to four columns of six stops in travel order, each with a string `name` and boolean `is_current` and `is_express` flags. Missing patterns produce an empty list. Half vertical reflows all supplied stops into one track for up to six stops or two balanced tracks for longer routes. Quadrant omits stops. Tables show as many complete departures as fit without a trailing count.
+
+Run `python -m unittest discover -s tests` with the project dependencies installed. The tests use synthetic data and require no live API calls.
 
 ---
 
@@ -188,10 +196,9 @@ Use `/api/stations/search?q=<name>&route_type=<0|3>` to find any other Train or 
 
 ```
 PTV API → PTVClient.get_departures(route_type) + get_stopping_pattern(route_type)
-  → fetch_departure_data() builds {departures, stop_columns, station_name, updated_at}
-  → Cached in SQLite (public plugin mode)
-  → Rendered via Jinja2 templates
-  → Pushed to TRMNL webhook or returned as HTML
+  → fetch_departure_data() builds the snapshot, then the caller adds station_name
+  → Public plugin mode → SQLite cache → Jinja2 → four HTML fragments
+  → Push mode → TRMNL webhook merge_variables
 ```
 
 ### PTV API Authentication

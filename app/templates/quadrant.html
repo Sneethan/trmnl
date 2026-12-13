@@ -1,208 +1,82 @@
-<style>
-  /* PID-specific styles for quadrant (400×240) */
-  .pid-header {
-    border-top: 3px solid var(--black);
-    padding: 6px 0 4px;
-    width: 100%;
-  }
+{% extends "_view.html" %}
+{% set panel = "quadrant" %}
 
-  .pid-header-row {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-  }
-
-  .pid-header-info {
-    flex: 1;
-    min-width: 0;
-    padding-right: 6px;
-  }
-
-  .pid-dest {
-    font-family: 'Inter', sans-serif;
+{% block styles %}
+  :where(.tv-quadrant) .pid-header { border-top: 3px solid var(--black); padding: 6px 0 4px; }
+  :where(.tv-quadrant) .pid-header-row { align-items: center; }
+  :where(.tv-quadrant) .pid-header-info { padding-right: 6px; }
+  :where(.tv-quadrant) .pid-dest {
     font-size: 22px;
-    font-weight: 500;
-    color: var(--black);
     letter-spacing: -0.5px;
-    line-height: 1.1;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
   }
-
-  .pid-meta {
-    font-family: 'Inter', sans-serif;
-    font-size: 11px;
-    font-weight: 400;
-    color: var(--gray-25, #555);
-    margin-top: 1px;
-  }
-
-  .pid-countdown {
-    background: var(--black);
-    color: var(--white);
-    padding: 5px 10px;
-    text-align: center;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    line-height: 1;
-    flex-shrink: 0;
-  }
-
-  .pid-countdown .time {
-    font-family: 'Inter', sans-serif;
-    font-size: 18px;
-    font-weight: 600;
-  }
-
-  .pid-countdown .period {
-    font-family: 'Inter', sans-serif;
-    font-size: 10px;
-    font-weight: 400;
-    margin-top: 2px;
-  }
-
-  /* Table */
-  .table {
-    width: 100%;
-    border-collapse: collapse;
-  }
-
-  .table th {
-    font-family: 'Inter', sans-serif;
-    text-align: left;
+  :where(.tv-quadrant) .pid-meta { font-size: 11px; margin-top: 1px; }
+  :where(.tv-quadrant) .pid-countdown { padding: 5px 10px; }
+  :where(.tv-quadrant) .pid-countdown .time { font-size: 18px; }
+  :where(.tv-quadrant) .pid-countdown .period { font-size: 10px; margin-top: 2px; }
+  :where(.tv-quadrant) .table th {
     padding: 4px 5px;
     font-size: 9px;
-    font-weight: 600;
-    text-transform: uppercase;
     letter-spacing: 0.4px;
-    color: var(--gray-30, #666);
     border-bottom: 1px solid var(--gray-15, #333);
   }
-
-  .table th:last-child { text-align: right; }
-
-  .table td {
-    font-family: 'Inter', sans-serif;
+  :where(.tv-quadrant) .table td {
     padding: 5px;
     font-size: 12px;
     font-weight: 400;
-    color: var(--black);
-    border-bottom: 1px solid var(--gray-65, #ccc);
-    vertical-align: middle;
   }
-
-  .table td:last-child { text-align: right; }
-
-  .pid-badge {
-    background: var(--black);
-    color: var(--white);
-    padding: 2px 7px;
-    font-family: 'Inter', sans-serif;
-    font-size: 11px;
-    font-weight: 500;
-    display: inline-block;
-    white-space: nowrap;
-  }
+  :where(.tv-quadrant) .pid-badge { padding: 2px 7px; font-size: 11px; }
 
   /* ── TRMNL V2/X (lg, 1024px+) ─────────────────────────────────────────── */
-  .screen--lg .pid-header {
+  .screen--lg :where(.tv-quadrant) .pid-header {
     border-top-width: 4px;
     padding: 9px 0 6px;
   }
 
-  .screen--lg .pid-dest {
+  .screen--lg :where(.tv-quadrant) .pid-dest {
     font-size: 30px;
     letter-spacing: -0.5px;
   }
 
-  .screen--lg .pid-meta {
+  .screen--lg :where(.tv-quadrant) .pid-meta {
     font-size: 14px;
     margin-top: 2px;
   }
 
-  .screen--lg .pid-countdown {
+  .screen--lg :where(.tv-quadrant) .pid-countdown {
     padding: 7px 13px;
   }
 
-  .screen--lg .pid-countdown .time {
+  .screen--lg :where(.tv-quadrant) .pid-countdown .time {
     font-size: 24px;
   }
 
-  .screen--lg .pid-countdown .period {
+  .screen--lg :where(.tv-quadrant) .pid-countdown .period {
     font-size: 13px;
     margin-top: 3px;
   }
 
-  .screen--lg .table th {
+  .screen--lg :where(.tv-quadrant) .table th {
     font-size: 11px;
     padding: 6px 7px;
   }
 
-  .screen--lg .table td {
+  .screen--lg :where(.tv-quadrant) .table td {
     font-size: 15px;
     padding: 7px;
   }
 
-  .screen--lg .pid-badge {
+  .screen--lg :where(.tv-quadrant) .pid-badge {
     font-size: 14px;
     padding: 3px 9px;
   }
-</style>
 
-<div class="layout layout--col layout--stretch-x">
-  <!-- refresh_slot={{ refresh_slot }} rendered_at={{ rendered_at_utc }} -->
-  {% if departures %}
+  :where(.tv-quadrant) .pid-empty { display: flex; align-items: center; justify-content: center; flex: 1; }
+  :where(.tv-quadrant) .pid-empty-msg { font-family: 'Inter', sans-serif; font-size: 13px; color: var(--gray-25, #555); }
+{% endblock %}
 
-  <div class="pid-header">
-    <div class="pid-header-row">
-      <div class="pid-header-info">
-        <div class="pid-dest">{{ departures[0].destination }}</div>
-        <div class="pid-meta">{% if departures[0].train_type == "Ltd Express" %}Ltd Express{% else %}Stops All{% endif %} · Plat {{ departures[0].platform_label }}</div>
-      </div>
-      {% set t = departures[0].estimated_time.split(' ') %}
-      <div class="pid-countdown">
-        <span class="time">{{ t[0] }}</span>
-        <span class="period">{{ t[1] }}</span>
-      </div>
-    </div>
-  </div>
-
-  {% if departures|length > 1 %}
-  <div style="width:100%;flex:1;min-height:0;">
-    <table class="table table--small" data-table-limit="true" data-table-max-height="auto">
-      <thead>
-        <tr>
-          <th>Time</th>
-          <th>Dest</th>
-          <th>Plat</th>
-          <th>Departs</th>
-        </tr>
-      </thead>
-      <tbody>
-        {% for dep in departures[1:] %}
-        <tr>
-          <td>{{ dep.scheduled_time }}</td>
-          <td>{{ dep.destination }}</td>
-          <td>{{ dep.platform_label }}</td>
-          <td><span class="pid-badge">{{ dep.estimated_time }}</span></td>
-        </tr>
-        {% endfor %}
-      </tbody>
-    </table>
-  </div>
-  {% endif %}
-
-  {% else %}
-  <div style="display:flex;align-items:center;justify-content:center;flex:1;">
-    <span style="font-family:'Inter',sans-serif;font-size:13px;color:var(--gray-25,#555);">No departures</span>
-  </div>
-  {% endif %}
-</div>
-
-<div class="title_bar">
-  <img class="image" src="https://cdn.getminted.cc/transitvic_black.png" />
-  <span class="title">{{ station_name }}</span>
-  <span class="instance">Updated {{ updated_at }}</span>
-</div>
+{% block content %}
+  {{ pid.board(departures, [], compact=true, table_size="small") }}
+{% endblock %}
