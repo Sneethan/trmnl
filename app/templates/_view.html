@@ -1,5 +1,21 @@
 {% import "_pid.html" as pid %}
 <style>
+  {% for weight, face in [(400, "REGULAR"), (500, "MEDIUM"), (700, "BOLD")] %}
+  @font-face {
+    font-family: "TV Network Sans";
+    font-weight: {{ weight }};
+    font-display: swap;
+    src: url("https://fonts.sneethan.xyz/Network/NETWORKSANS-2019-{{ face }}.TTF") format("truetype");
+  }
+  {% endfor %}
+
+  .layout.tv-{{ panel }},
+  .tv-{{ panel }} .table th,
+  .tv-{{ panel }} .table td {
+    font-family: "TV Network Sans", "Inter", sans-serif;
+  }
+
+
   /* The PID uses physical ink colours. Reverse them only inside this
      layout, leaving the framework title bar and other mashup slots alone. */
   .screen--dark-mode .tv-{{ panel }} {

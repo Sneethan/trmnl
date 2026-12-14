@@ -42,8 +42,7 @@
     z-index: 1;
   }
   :where(.tv-{{ panel }}) .stop-name {
-    font-family: 'Inter', sans-serif;
-    font-weight: 400;
+    font-weight: 500;
     color: var(--gray-15, #333);
     white-space: nowrap;
     overflow: hidden;

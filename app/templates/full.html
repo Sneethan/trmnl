@@ -14,14 +14,12 @@
   }
 
   :where(.tv-full) .pid-empty-msg {
-    font-family: 'Inter', sans-serif;
     font-size: 22px;
     font-weight: 400;
     color: var(--gray-25, #555);
   }
 
   :where(.tv-full) .pid-empty-sub {
-    font-family: 'Inter', sans-serif;
     font-size: 13px;
     color: var(--gray-50, #999);
   }
@@ -56,7 +54,7 @@
     padding: calc(var(--pid-line) + 8px) var(--pid-inset) 8px;
   }
   :where(.tv-full) .pid-header-row { align-items: flex-start; gap: 12px; }
-  :where(.tv-full) .pid-dest { font-size: 46px; font-weight: 700; letter-spacing: -1px; }
+  :where(.tv-full) .pid-dest { font-size: 46px; letter-spacing: -1px; }
   :where(.tv-full) .pid-meta { font-size: 18px; margin-top: 4px; }
   :where(.tv-full) .pid-countdown { padding: 10px 22px; }
   :where(.tv-full) .pid-countdown .time { font-size: 34px; }
@@ -70,7 +68,7 @@
   :where(.tv-full) .table td {
     padding: 10px var(--pid-inset);
     font-size: 17px;
-    font-weight: 500;
+    font-weight: 400;
   }
   :where(.tv-full) .pid-badge { padding: 4px 12px; font-size: 15px; }
   :where(.tv-full) .stopping-pattern { --pid-track: 28px; --pid-dot: 8px; --pid-cap: 8px; }
@@ -104,7 +102,8 @@
   :where(.tv-full) .pid-pt {
     --pid-line: 9px;
     padding: calc(var(--pid-line) + 12px) 4% 6px;
-    font: 16px/1.15 'Inter', sans-serif;
+    font-size: 16px;
+    line-height: 1.15;
     color: var(--black);
   }
 
@@ -140,8 +139,8 @@
     white-space: nowrap;
     padding-block: 0.13em;
   }
-  :where(.tv-full) .esc-platform { font-weight: 700; }
-  :where(.tv-full) .esc-header .esc-platform { font-size: 2.6em; }
+  :where(.tv-full) .esc-platform { font-weight: 400; }
+  :where(.tv-full) .esc-header .esc-platform { font-size: 2.6em; font-weight: 700; }
   :where(.tv-full) .esc-header .esc-estimate { font-size: 1.18em; margin-top: 3px; }
 
   :where(.tv-full) .pid-pt .stopping-pattern { border-block: none; }
@@ -158,7 +157,7 @@
     border-left: 0.38em solid var(--black);
     padding-left: 0.4em;
   }
-  :where(.tv-full) .esc-dep-dest { font-weight: 700; }
+  :where(.tv-full) .esc-dep-dest { font-weight: 500; }
   :where(.tv-full) .esc-dep-dest {
     white-space: nowrap;
     overflow: hidden;

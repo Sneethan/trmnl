@@ -4,13 +4,11 @@
   :where(.tv-{{ panel }}) .pid-header-row { display: flex; justify-content: space-between; }
   :where(.tv-{{ panel }}) .pid-header-info { flex: 1; min-width: 0; }
   :where(.tv-{{ panel }}) .pid-dest {
-    font-family: 'Inter', sans-serif;
-    font-weight: 500;
+    font-weight: 700;
     color: var(--black);
     line-height: 1.1;
   }
   :where(.tv-{{ panel }}) .pid-meta {
-    font-family: 'Inter', sans-serif;
     font-weight: 400;
     color: var(--gray-25, #555);
   }
@@ -24,29 +22,27 @@
     line-height: 1;
     flex-shrink: 0;
   }
-  :where(.tv-{{ panel }}) .pid-countdown .time { font-family: 'Inter', sans-serif; font-weight: 600; }
-  :where(.tv-{{ panel }}) .pid-countdown .period { font-family: 'Inter', sans-serif; font-weight: 400; }
+  :where(.tv-{{ panel }}) .pid-countdown .time { font-weight: 400; }
+  :where(.tv-{{ panel }}) .pid-countdown .period { font-weight: 400; }
   :where(.tv-{{ panel }}) .table { width: 100%; border-collapse: collapse; }
   :where(.tv-{{ panel }}) .table th {
-    font-family: 'Inter', sans-serif;
     text-align: left;
-    font-weight: 600;
+    font-weight: 700;
     text-transform: uppercase;
     color: var(--gray-30, #666);
   }
   :where(.tv-{{ panel }}) .table th:last-child { text-align: right; }
   :where(.tv-{{ panel }}) .table td {
-    font-family: 'Inter', sans-serif;
     color: var(--black);
     border-bottom: 1px solid var(--gray-65, #ccc);
     vertical-align: middle;
   }
+  :where(.tv-{{ panel }}) .table td:nth-child(2) { font-weight: 500; }
   :where(.tv-{{ panel }}) .table td:last-child { text-align: right; }
   :where(.tv-{{ panel }}) .pid-badge {
     background: var(--black);
     color: var(--white);
-    font-family: 'Inter', sans-serif;
-    font-weight: 500;
+    font-weight: 400;
     display: inline-block;
     white-space: nowrap;
   }
