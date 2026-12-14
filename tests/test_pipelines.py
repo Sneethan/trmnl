@@ -147,6 +147,22 @@ class PipelineTests(unittest.IsolatedAsyncioTestCase):
                 self.assertIn('class="title_bar"', html)
         self.assertEqual(len(self.requests), 3)
 
+    def test_night_network_badges(self):
+        for mode, numbers, marked in [
+            (1, ("19", "67", "75", "86", "96", "109"), True),
+            (1, ("1", "16", "59", "109A"), False),
+            (2, ("19", "109"), False),
+        ]:
+            for number in numbers:
+                with self.subTest(mode=mode, number=number):
+                    dep = dict(route_id=42, route_number=number, direction_id=0,
+                               destination="Example", scheduled_departure_utc="2099-06-01T00:00:00Z")
+                    boards = main.render_views(dict(route_type=mode, departures=[dep], stop_id=10,
+                                                    station_name="Test stop", updated_at="9:00am"))
+                    for html in boards.values():
+                        self.assertEqual(html.count('aria-label="Night Network"'), int(marked))
+                        self.assertEqual(f'{number}<svg class="sb-moon"' in html, marked)
+
     async def test_stop_times_recomputed_from_cache(self):
         now = datetime(2026, 6, 1, tzinfo=timezone.utc)
         deps = []

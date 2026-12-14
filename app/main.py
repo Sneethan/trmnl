@@ -19,6 +19,9 @@ from .trmnl_client import TRMNLClient
 scheduler = AsyncIOScheduler()
 MELBOURNE_TZ = ZoneInfo("Australia/Melbourne")
 SUPPORTED_ROUTE_TYPES = {0, 3, *STOP_MODES}
+# Transport Victoria weekend Night Tram map, effective 1 February 2026.
+# This marks a route, independent of the time of the individual departure.
+NIGHT_TRAM_ROUTES = frozenset({"19", "67", "75", "86", "96", "109"})
 
 # Pending settings from setup page, keyed by access_token.
 # Applied when the /install/success webhook arrives.
@@ -129,6 +132,7 @@ def _build_render_context(data: dict) -> dict:
     context = dict(data)
     if data.get("route_type") in STOP_MODES:
         context["service"] = STOP_MODES[data["route_type"]]
+        context["night_routes"] = NIGHT_TRAM_ROUTES if data["route_type"] == 1 else ()
         context["rows"] = _stop_rows(data["departures"], now_utc, data.get("clock_format", 12))
     context["rendered_at_utc"] = rendered_at_utc.isoformat()
     context["refresh_slot"] = render_slot

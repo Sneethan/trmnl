@@ -1,0 +1,10 @@
+{# PTVH2977 MSG 2018, Colour, 1.0.13. Original route 19 crescent translated to the origin. -#}
+<svg class="sb-moon" viewBox="0 0 17.766 28.679" fill="currentColor" role="img" aria-label="Night Network">
+  <path d="M17.766 14.34
+           C17.766 22.266 11.313 28.679 3.426 28.679
+           C2.231 28.679 1.115 28.519 0 28.28
+           C4.462 25.333 7.409 20.194 7.409 14.34
+           C7.409 8.484 4.462 3.346 0 .398
+           C1.115 .159 2.231 0 3.426 0
+           C11.313 0 17.766 6.452 17.766 14.34Z"/>
+</svg>
