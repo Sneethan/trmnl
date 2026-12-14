@@ -16,6 +16,13 @@
   }
 
 
+  /* Keep Network Sans descenders inside the clipping box without
+     moving the service details or changing the line count. */
+  :where(.tv-{{ panel }}) :is(.esc-dest, .pid-dest, .hh-dest) {
+    padding-bottom: 0.14em;
+    margin-bottom: -0.14em;
+  }
+
   /* The PID uses physical ink colours. Reverse them only inside this
      layout, leaving the framework title bar and other mashup slots alone. */
   .screen--dark-mode .tv-{{ panel }} {
