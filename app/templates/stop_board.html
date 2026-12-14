@@ -107,10 +107,53 @@
     .tv-stop .sb-labels { padding-block: .2em; }
     .tv-stop .sb-more { padding-block: .1em; }
   }
+  /* In portrait, give the destination and the times separate lines. */
+  @container (max-aspect-ratio: 4/5) {
+    .tv-stop .sb { --unit: min(6cqw, 2.65cqh); }
+    .tv-stop .sb-compact { --unit: min(6cqw, 3.9cqh); }
+    .tv-stop .sb-head {
+      display: grid;
+      grid-template-columns: auto 1fr auto;
+      gap: .4em;
+      padding: .65em;
+    }
+    .tv-stop .sb-name { display: contents; }
+    .tv-stop .sb-icon { width: 1.9em; height: 1.9em; }
+    .tv-stop .sb-mode { font-size: .8em; letter-spacing: .03em; }
+    .tv-stop .sb-clock { grid-area: 1 / 3; }
+    .tv-stop .sb-place { grid-column: 1 / -1; font-size: 1.3em; text-wrap: balance; }
+    .tv-stop .sb-labels { display: none; }
+    .tv-stop .sb-row {
+      grid-template-columns: 3.6em minmax(0, 1fr);
+      align-content: center;
+      gap: .65em;
+      max-height: 10em;
+      padding: 0 .65em;
+    }
+    .tv-stop .sb-number { font-size: 1.48em; }
+    .tv-stop .sb-long { font-size: 1.05em; }
+    .tv-stop .sb-to { font-size: 1.3em; }
+    .tv-stop .sb-times {
+      grid-column: 1 / -1;
+      grid-template-columns: 1.3fr 1fr 1fr;
+    }
+    .tv-stop .sb-times span { align-content: center; font-size: .94em; }
+    .tv-stop .sb-times span:first-child { grid-column: auto; font-size: 1.22em; }
+    .tv-stop .sb-times span:nth-child(2):last-child { grid-column: 2 / -1; }
+    .tv-stop .sb-times span:only-child { grid-column: 1 / -1; }
+  }
+  @container (max-aspect-ratio: 2/5) {
+    .tv-stop .sb { --unit: min(6.25cqw, 2cqh); }
+    .tv-stop .sb-row { max-height: 14em; }
+    .tv-stop .sb-times { grid-template-columns: 1fr 1fr; }
+    .tv-stop .sb-times span { font-size: 1.16em; }
+    .tv-stop .sb-times span:first-child { grid-column: 1 / -1; font-size: 1.8em; }
+    .tv-stop .sb-times span:nth-child(2):last-child { grid-column: 1 / -1; }
+  }
 </style>
 <div class="layout layout--col layout--stretch-x tv-stop">
   <!-- refresh_slot={{ refresh_slot }} rendered_at={{ rendered_at_utc }} -->
-  <div class="sb">
+  <div class="sb{% if compact %} sb-compact{% endif %}">
     <div class="sb-head">
       <svg class="sb-icon" viewBox="0 0 48 48" aria-hidden="true">
         <circle cx="24" cy="24" r="24" fill="var(--paper)"/>
@@ -129,7 +172,7 @@
       </svg>
       <div class="sb-name">
         <div class="sb-mode">{{ service }} departures &middot; PTV ID {{ stop_id }}</div>
-        <div class="sb-place">{{ station_name }}</div>
+        <div class="sb-place">{% for part in station_name.split('/') %}{% if not loop.first %}/<wbr>{% endif %}{{ part }}{% endfor %}</div>
       </div>
       <div class="sb-clock"><span>Updated</span>{{ updated_at }}</div>
     </div>

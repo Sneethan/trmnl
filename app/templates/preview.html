@@ -9,7 +9,6 @@
     {% include "_settings.css" %}
     body { color-scheme: dark; background: #151515; }
     .topbar { border-bottom: 1px solid #363636; padding: 16px 4vw; }
-    .topbar small { margin-left: auto; color: #bbb; }
     main { width: 92%; max-width: 1480px; margin: 32px auto; }
     h1 { font-size: 28px; margin-bottom: 22px; font-weight: 500; }
     .workspace { display: grid; grid-template-columns: minmax(290px,330px) minmax(0,1fr); gap: 28px; }
@@ -37,7 +36,6 @@
       main { margin: 20px auto; }
       .stage { min-height: 0; padding: 12px; }
       .toolbar div { flex-basis: 135px; }
-      .topbar small { display: none; }
     }
   </style>
 </head>
@@ -45,7 +43,6 @@
   <header class="topbar">
     <span class="topbar-logo">T</span>
     <span class="topbar-title">Transit Victoria for TRMNL</span>
-    <small>Development preview</small>
   </header>
   <main>
     <h1>Departure preview</h1>
@@ -87,7 +84,6 @@
           <span id="dimensions"></span>
           <button id="sample" hidden>Show sample</button>
         </div>
-        <p class="hint">Browser simulation. Layout and theme changes reuse the same snapshot. Nothing is saved or sent to TRMNL.</p>
       </section>
     </div>
   </main>
@@ -154,7 +150,7 @@
       if (loading) save.disabled = false;
       loading = false;
       save.textContent = 'Load live departures';
-      feedback.textContent = views === samples ? '' : 'Showing the previous selection. Load departures to update.';
+      feedback.textContent = views === samples ? '' : 'Showing the previous selection.';
     }
     form.addEventListener('input', event => {
       if (event.target !== clock) markChanged();
@@ -183,7 +179,7 @@
           return;
         }
         views = data;
-        source.textContent = 'Live snapshot · ' + stationNameInput.value;
+        source.textContent = 'Live departures';
         sample.hidden = false;
         draw();
       } catch {

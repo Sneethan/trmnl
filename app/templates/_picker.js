@@ -96,7 +96,7 @@
         choices.replaceChildren();
         note.textContent = selected.length
           ? 'Could not confirm saved directions. Retry or choose another stop.'
-          : 'Directions unavailable. You can still save all directions.';
+          : 'Direction filters unavailable. Showing all directions.';
         save.disabled = selected.length > 0;
         retry.hidden = false;
         retry.onclick = () => loadDirections(routes, selected);
