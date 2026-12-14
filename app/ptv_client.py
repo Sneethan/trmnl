@@ -126,7 +126,10 @@ class PTVClient:
                     if (rid, did) in options:
                         continue
                     stops = await read(f"stops/route/{rid}/route_type/{route_type}?direction_id={did}")
-                    if not any(s["stop_id"] == stop_id for s in stops.get("stops", [])):
+                    # PTV can include both sides of the route in each list.
+                    # On route 556 the opposite side has stop_sequence 0.
+                    if not any(s["stop_id"] == stop_id and (s.get("stop_sequence") or 0) > 0
+                               for s in stops.get("stops", [])):
                         continue
                     if rid not in routes:
                         routes[rid] = (await read(f"routes/{rid}"))["route"]["route_number"]

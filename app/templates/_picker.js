@@ -83,9 +83,12 @@
           label.append(box, document.createTextNode(service.destination));
           groups.get(service.route_id).append(label);
         }
-        if (keys.size || !groups.size) throw new Error();
+        if (!groups.size) throw new Error();
         all.disabled = false;
         setSelectionState();
+        if (keys.size) {
+          note.textContent = 'Some saved directions are unavailable. Review your selection.';
+        }
         // Keep an explicit subset even if today's results only contain those directions.
         if (selected.length && all.checked) {
           all.checked = false;

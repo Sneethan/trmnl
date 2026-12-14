@@ -14,6 +14,11 @@
     gap: 0;
   }
   .screen--dark-mode .tv-stop { --ink: #fff; --paper: #000; --tint: #333; }
+  .tv-stop + .title_bar { container-type: inline-size; }
+  @container (max-width: 300px) {
+    .tv-stop + .title_bar .title { font-size: 13px; }
+    .tv-stop + .title_bar .instance { font-size: 11px; }
+  }
   .tv-stop .sb {
     --unit: min(4.1cqw, 4.4cqh);
     --route: 4.6em;
@@ -48,8 +53,6 @@
     font-weight: 700;
     line-height: 1.18;
   }
-  .tv-stop .sb-clock { text-align: right; white-space: nowrap; font-weight: 500; font-size: 1.14em; }
-  .tv-stop .sb-clock span { display: block; font-size: .63em; font-weight: 400; }
   .tv-stop .sb-line {
     display: grid;
     grid-template-columns: var(--route) minmax(0, 1fr) var(--times);
@@ -107,48 +110,42 @@
     .tv-stop .sb-labels { padding-block: .2em; }
     .tv-stop .sb-more { padding-block: .1em; }
   }
-  /* In portrait, give the destination and the times separate lines. */
-  @container (max-aspect-ratio: 4/5) {
-    .tv-stop .sb { --unit: min(6cqw, 2.65cqh); }
-    .tv-stop .sb-compact { --unit: min(6cqw, 3.9cqh); }
-    .tv-stop .sb-head {
-      display: grid;
-      grid-template-columns: auto 1fr auto;
-      gap: .4em;
-      padding: .65em;
+  /* Portrait stop displays keep the next departure above the following pair. */
+  @container (max-aspect-ratio: 5/6) {
+    .tv-stop .sb {
+      --unit: min(3.75cqw, 2.8cqh);
+      --route: 4.1em;
+      --times: 8.7em;
     }
-    .tv-stop .sb-name { display: contents; }
-    .tv-stop .sb-icon { width: 1.9em; height: 1.9em; }
-    .tv-stop .sb-mode { font-size: .8em; letter-spacing: .03em; }
-    .tv-stop .sb-clock { grid-area: 1 / 3; }
-    .tv-stop .sb-place { grid-column: 1 / -1; font-size: 1.3em; text-wrap: balance; }
+    .tv-stop .sb-head { padding: .85em .7em; }
+    .tv-stop .sb-place { font-size: 1.4em; text-wrap: balance; }
+    .tv-stop .sb-line { gap: .55em; padding-inline: .55em; }
+    .tv-stop .sb-row { max-height: 10.5em; }
+    .tv-stop .sb-number { font-size: 1.55em; padding-block: .32em; }
+    .tv-stop .sb-long { font-size: 1.18em; }
+    .tv-stop .sb-to { font-size: 1.21em; -webkit-line-clamp: 3; }
+    .tv-stop .sb-times span { font-size: .88em; padding-block: .32em; }
+    .tv-stop .sb-times span:first-child { font-size: 1.48em; padding-block: .36em; }
+  }
+  /* A 240px slot needs the full width for legible times. */
+  @container (max-aspect-ratio: 2/5) or ((max-width: 320px) and (orientation: portrait)) {
+    .tv-stop .sb { --unit: min(6.25cqw, 2cqh); }
+    .tv-stop .sb-compact { --unit: min(6cqw, 3.7cqh); }
+    .tv-stop .sb-head { padding: .6em; }
+    .tv-stop .sb-icon { width: 1.85em; height: 1.85em; }
+    .tv-stop .sb-place { font-size: 1.18em; -webkit-line-clamp: 3; }
     .tv-stop .sb-labels { display: none; }
     .tv-stop .sb-row {
       grid-template-columns: 3.6em minmax(0, 1fr);
       align-content: center;
-      gap: .65em;
-      max-height: 10em;
-      padding: 0 .65em;
+      max-height: 11em;
     }
-    .tv-stop .sb-number { font-size: 1.48em; }
+    .tv-stop .sb-number { font-size: 1.38em; }
     .tv-stop .sb-long { font-size: 1.05em; }
-    .tv-stop .sb-to { font-size: 1.3em; }
-    .tv-stop .sb-times {
-      grid-column: 1 / -1;
-      grid-template-columns: 1.3fr 1fr 1fr;
-    }
-    .tv-stop .sb-times span { align-content: center; font-size: .94em; }
-    .tv-stop .sb-times span:first-child { grid-column: auto; font-size: 1.22em; }
-    .tv-stop .sb-times span:nth-child(2):last-child { grid-column: 2 / -1; }
-    .tv-stop .sb-times span:only-child { grid-column: 1 / -1; }
-  }
-  @container (max-aspect-ratio: 2/5) {
-    .tv-stop .sb { --unit: min(6.25cqw, 2cqh); }
-    .tv-stop .sb-row { max-height: 14em; }
-    .tv-stop .sb-times { grid-template-columns: 1fr 1fr; }
-    .tv-stop .sb-times span { font-size: 1.16em; }
-    .tv-stop .sb-times span:first-child { grid-column: 1 / -1; font-size: 1.8em; }
-    .tv-stop .sb-times span:nth-child(2):last-child { grid-column: 1 / -1; }
+    .tv-stop .sb-to { -webkit-line-clamp: 2; }
+    .tv-stop .sb-times { grid-column: 1 / -1; }
+    .tv-stop .sb-times span { font-size: 1em; padding-block: .16em; }
+    .tv-stop .sb-times span:first-child { font-size: 1.48em; padding-block: .15em; }
   }
 </style>
 <div class="layout layout--col layout--stretch-x tv-stop">
@@ -171,10 +168,9 @@
         </g>
       </svg>
       <div class="sb-name">
-        <div class="sb-mode">{{ service }} departures &middot; PTV ID {{ stop_id }}</div>
+        <div class="sb-mode">{{ service }} departures</div>
         <div class="sb-place">{% for part in station_name.split('/') %}{% if not loop.first %}/<wbr>{% endif %}{{ part }}{% endfor %}</div>
       </div>
-      <div class="sb-clock"><span>Updated</span>{{ updated_at }}</div>
     </div>
     {% if rows %}
     <div class="sb-line sb-labels"><span>Route</span><span>Travels to</span><span>Departures</span></div>
@@ -202,3 +198,9 @@
     {% endif %}
   </div>
 </div>
+
+{% set board_title = "Transport Vic" %}
+{% if updated_at.endswith(('am', 'pm')) %}
+  {% set updated_at = updated_at[:-2].rstrip() ~ " " ~ updated_at[-2:] %}
+{% endif %}
+{% include "_title_bar.html" %}

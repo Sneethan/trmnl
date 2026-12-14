@@ -51,8 +51,9 @@ class PipelineTests(unittest.IsolatedAsyncioTestCase):
                 {"direction_id": i, "direction_name": f"Direction {i}"} for i in (2, 6, 7)
             ]})
         if request.url.path.startswith("/v3/stops/route/42/"):
-            sid = 10 if request.url.params["direction_id"] == "6" else 20
-            return httpx.Response(200, json={"stops": [{"stop_id": sid}]})
+            # As on bus 556, the same stop appears in both direction lists.
+            sequence = 29 if request.url.params["direction_id"] == "6" else 0
+            return httpx.Response(200, json={"stops": [{"stop_id": 10, "stop_sequence": sequence}]})
 
         if request.url.path.startswith(("/v3/departures/route_type/1/", "/v3/departures/route_type/2/")):
             self.assertIn("route", request.url.params.get_list("expand"))
@@ -131,6 +132,9 @@ class PipelineTests(unittest.IsolatedAsyncioTestCase):
             self.assertNotIn("stop_columns", data)
             for key, html in main.render_views(data).items():
                 self.assertIn(f"{service} departures", html)
+                self.assertEqual(html.count('class="title_bar"'), 1)
+                self.assertRegex(html, r'Updated \d{1,2}:\d{2} [ap]m')
+                self.assertIn('<span class="title">Transport Vic</span>', html)
                 self.assertIn("A &amp; B Station", html)
                 self.assertIn("Direction 2", html)
                 self.assertNotIn("Direction 5", html)
@@ -140,6 +144,7 @@ class PipelineTests(unittest.IsolatedAsyncioTestCase):
             data["departures"] = []
             for html in main.render_views(data).values():
                 self.assertIn("No upcoming", html)
+                self.assertIn('class="title_bar"', html)
         self.assertEqual(len(self.requests), 3)
 
     async def test_stop_times_recomputed_from_cache(self):

@@ -20,7 +20,7 @@ A Python/FastAPI backend that fetches Melbourne train, bus and tram departures f
 
 Choose Bus or Tram in setup or Manage, then search for a stop. Use the API ID returned by search. The number printed on a pole can differ. Each board covers one stop and one mode. Search results include the suburb and route numbers. Leave **All directions** selected or choose individual destinations under each route. For example, at Reservoir Station/Edwardes St select 553 towards Preston and 561 towards Macleod.
 
-Setup and Manage use PTV departures to identify active services. For additional directions, the server checks whether the stop appears on that route in that direction. The public plugin stores the selected route and direction IDs in SQLite. A null selection includes all directions. The existing startup migration adds these settings automatically.
+Setup and Manage use PTV departures to identify active services. For additional directions, the server checks for a positive stop sequence in that direction. PTV can include the opposite side of a route with sequence zero. The public plugin stores the selected route and direction IDs in SQLite. A null selection includes all directions. The existing startup migration adds these settings automatically.
 
 The public plugin groups services by route and direction in order of next departure. Full and half-vertical views show up to four groups, and half-horizontal and quadrant views show two. Each group shows up to three times. Choose a 12-hour (default) or 24-hour Melbourne clock. Bold times use PTV estimates. Regular times use the timetable. Past departures are removed when rendering. The display changes only when TRMNL refreshes.
 
@@ -168,7 +168,7 @@ Four layout variants are rendered for each request:
 | `half_vertical.html` | 400×480 | `markup_half_vertical` |
 | `quadrant.html` | 400×240 | `markup_quadrant` |
 
-Bus and tram views share `stop_board.html`, with the stop name and update time in the header. Each rail template inherits one layout and a sibling title bar from `_view.html`. The PID components live in `_pid.html`. Shared board styles in `_board.css` use a view-specific selector to keep them inside their mashup slot.
+Bus and tram views share `stop_board.html`, with the stop name in the header and Transport Vic and the update time in the shared title bar. Each rail template inherits one layout and a sibling title bar from `_view.html`. The PID components live in `_pid.html`. Shared board styles in `_board.css` use a view-specific selector to keep them inside their mashup slot.
 
 The full view switches between a landscape platform board and a portrait escalator board using `.screen--portrait`. The portrait layout follows [TransportVic’s pre-platform portrait display](https://github.com/TransportVic/vic-pid/blob/master/static/css/metro-lcd/pre-plat-portrait.css). It shows the scheduled time and destination beside the platform and estimated time, followed by one column of up to 15 stops or two balanced columns for longer patterns. Up to four following departures appear at the bottom.
 
