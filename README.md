@@ -232,4 +232,4 @@ Font sizes scale up ~25–30% on `.screen--lg`. Rows 4+ (hidden by default) are 
 
 ## License
 
-MIT
+This project is licensed under the [WTFPL, version 2](LICENSE).
