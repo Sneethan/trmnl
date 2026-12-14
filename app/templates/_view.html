@@ -1,13 +1,6 @@
 {% import "_pid.html" as pid %}
 <style>
-  {% for weight, face in [(400, "REGULAR"), (500, "MEDIUM"), (700, "BOLD")] %}
-  @font-face {
-    font-family: "TV Network Sans";
-    font-weight: {{ weight }};
-    font-display: swap;
-    src: url("https://fonts.sneethan.xyz/Network/NETWORKSANS-2019-{{ face }}.TTF") format("truetype");
-  }
-  {% endfor %}
+  {% include "_fonts.css" %}
 
   .layout.tv-{{ panel }},
   .tv-{{ panel }} .table th,
@@ -60,8 +53,4 @@
   {% endif %}
 </div>
 
-<div class="title_bar">
-  <img class="image" src="https://cdn.getminted.cc/transitvic_black.png" alt="" />
-  <span class="title">{{ station_name }}</span>
-  <span class="instance">Updated {{ updated_at }}</span>
-</div>
+{% include "_title_bar.html" %}

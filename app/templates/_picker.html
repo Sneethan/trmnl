@@ -1,0 +1,62 @@
+        <input type="hidden" name="stop_id" id="stop_id" value="{{ stop_id }}">
+        <input type="hidden" name="station_name" id="station_name_hidden" value="{{ station_name }}">
+
+        <div class="field">
+          <label id="service-label" for="route_type">Service type</label>
+          <select name="route_type" id="route_type">
+            {% for code, name in services.items() %}
+            <option value="{{ code }}"{% if route_type|int == code %} selected{% endif %}>{{ name }}</option>
+            {% endfor %}
+          </select>
+          <div id="service-picker" hidden>
+            <button id="service-button" type="button" aria-labelledby="service-label service-value"
+                    aria-haspopup="listbox" aria-expanded="false" aria-controls="service-menu">
+              <span id="service-value"></span>
+            </button>
+            <div id="service-menu" role="listbox" aria-labelledby="service-label" hidden>
+              {% for code, name in services.items() %}
+              <div role="option" tabindex="-1" data-mode="{{ code }}">
+                <span class="mode-option mode-{{ code }}">
+                  {% include {0: '_train_icon.svg', 1: '_tram_icon.svg', 2: '_bus_icon.svg', 3: '_train_icon.svg'}[code] %}
+                  {{ name }}
+                </span>
+              </div>
+              {% endfor %}
+            </div>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="search">Stop or station</label>
+          <input type="text" id="search" value="{{ station_name }}" placeholder="Search by name" autocomplete="off">
+          <div class="search-results" id="results"></div>
+        </div>
+
+        <div class="field">
+          <label for="platform_numbers">Platform filter</label>
+          <input type="text" name="platform_numbers" id="platform_numbers" value="{{ platform_numbers or '' }}" placeholder="e.g. 1,2">
+          <p class="hint" id="platform_hint">Leave blank for all platforms.</p>
+        </div>
+
+        <template id="moon-icon">{% include "_night_tram.svg" %}</template>
+        <div id="stop-settings" hidden>
+          <fieldset id="directions">
+            <legend>
+              Routes and directions
+              <span id="direction-tools" hidden>
+                <span id="selection-count" role="status"></span>
+                <button type="button" id="clear-services">Clear</button>
+              </span>
+            </legend>
+            <input id="direction-filter" type="search" aria-label="Filter by route or destination"
+                   placeholder="Filter by route or destination" autocomplete="off" hidden>
+            <div id="selected-services" hidden></div>
+            <p id="no-matches" hidden>No matching directions</p>
+            <div id="choices"></div>
+            <p id="direction-note" role="status"></p>
+            <button type="button" id="retry" hidden>Retry</button>
+          </fieldset>
+          {% if not preview %}
+          {% include "_clock_field.html" %}
+          {% endif %}
+        </div>

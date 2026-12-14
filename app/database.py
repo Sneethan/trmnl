@@ -14,6 +14,8 @@ CREATE TABLE IF NOT EXISTS users (
     stop_id INTEGER DEFAULT 19843,
     station_name TEXT DEFAULT 'Melbourne Central',
     route_type INTEGER DEFAULT 0,
+    selected_services TEXT,
+    clock_format INTEGER DEFAULT 12,
     platform_numbers TEXT,
     refresh_minutes INTEGER DEFAULT 5,
     cached_departures TEXT,
@@ -28,6 +30,8 @@ CREATE TABLE IF NOT EXISTS users (
 
 # Migrations for existing databases that predate new columns.
 _MIGRATIONS = [
+    "ALTER TABLE users ADD COLUMN selected_services TEXT",
+    "ALTER TABLE users ADD COLUMN clock_format INTEGER DEFAULT 12",
     "ALTER TABLE users ADD COLUMN refresh_minutes INTEGER DEFAULT 5",
     "ALTER TABLE users ADD COLUMN cached_departures TEXT",
     "ALTER TABLE users ADD COLUMN cache_updated_at TEXT",
@@ -117,14 +121,18 @@ async def update_user_settings(
     route_type: int = 0,
     platform_numbers: str | None = None,
     refresh_minutes: int = 5,
+    selected_services: list[dict] | None = None,
+    clock_format: int = 12,
 ) -> dict | None:
     now = datetime.now(timezone.utc).isoformat()
     db = await _get_db()
     try:
         await db.execute(
             """UPDATE users SET stop_id = ?, station_name = ?, route_type = ?,
-               platform_numbers = ?, refresh_minutes = ?, updated_at = ? WHERE uuid = ?""",
-            (stop_id, station_name, route_type, platform_numbers, refresh_minutes, now, uuid),
+               platform_numbers = ?, refresh_minutes = ?, selected_services = ?, clock_format = ?,
+               cached_departures = NULL, cache_updated_at = NULL, updated_at = ? WHERE uuid = ?""",
+            (stop_id, station_name, route_type, platform_numbers, refresh_minutes,
+             json.dumps(selected_services) if selected_services else None, clock_format, now, uuid),
         )
         await db.commit()
     finally:
@@ -132,14 +140,15 @@ async def update_user_settings(
     return await get_user(uuid)
 
 
-async def set_cached_departures(uuid: str, data: dict) -> None:
+async def set_cached_departures(uuid: str, data: dict, settings_version: str | None = None) -> None:
     """Persist a fresh departure payload against the user for short cache reuse."""
     now = datetime.now(timezone.utc).isoformat()
     db = await _get_db()
     try:
         await db.execute(
-            "UPDATE users SET cached_departures = ?, cache_updated_at = ? WHERE uuid = ?",
-            (json.dumps(data), now, uuid),
+            """UPDATE users SET cached_departures = ?, cache_updated_at = ?
+               WHERE uuid = ? AND (? IS NULL OR updated_at = ?)""",
+            (json.dumps(data), now, uuid, settings_version, settings_version),
         )
         await db.commit()
     finally:
