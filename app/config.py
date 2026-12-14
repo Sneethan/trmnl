@@ -9,9 +9,10 @@ class Settings(BaseSettings):
     trmnl_webhook_url: str | None = None
     trmnl_client_id: str | None = None
     trmnl_client_secret: str | None = None
+    dev_preview: bool = False
     database_path: str = "./data/trmnl.db"
     default_stop_id: int = 19843  # Melbourne Central
-    default_route_type: int = 0  # 0=Train, 3=V/Line
+    default_route_type: int = 0  # 0=Train, 1=Tram, 2=Bus, 3=V/Line
     station_name: str = "Melbourne Central"
     platform_numbers: str | None = None  # Comma-separated, e.g. "1,2"
     refresh_minutes: int = 5

@@ -1,0 +1,28 @@
+/* Local substitutes for the TRMNL host wrappers, isolated in a sandboxed frame. */
+* { box-sizing: border-box; }
+.screen {
+  --black: #000; --white: #fff;
+  margin: 0; width: 100vw; height: 100vh; overflow: hidden;
+  display: flex; flex-direction: column; background: #fff; color: #000;
+  font-family: Arial, sans-serif;
+}
+.screen--dark-mode { background: #000; color: #fff; }
+.layout { width: 100%; display: flex; flex-direction: column; flex: 1; min-height: 0; overflow: hidden; }
+.layout:not(.tv-stop) { padding: 8px; }
+.table { border-collapse: collapse; width: 100%; text-align: left; }
+.title_bar {
+  display: flex; align-items: center; gap: 8px; flex: none;
+  height: 32px; margin: 8px; padding: 0 9px; border-radius: 8px;
+  background: #ddd; color: #000; font-size: 14px; font-weight: 700;
+  text-shadow: 0 1px #fff, 0 -1px #fff, 1px 0 #fff, -1px 0 #fff;
+}
+.title_bar .image { width: 20px; height: 20px; object-fit: contain; }
+.screen--dark-mode .title_bar { background: #222; color: #fff; text-shadow: none; }
+.screen--dark-mode .image { filter: invert(1); }
+.title_bar .title { font-weight: bold; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.title_bar .instance { margin-left: auto; color: #555; white-space: nowrap; }
+.screen--dark-mode .instance { color: #ddd; }
+@media (max-width: 300px) {
+  .title_bar { gap: 4px; margin-inline: 4px; padding-inline: 5px; }
+  .title_bar .image { width: 16px; height: 16px; }
+}
