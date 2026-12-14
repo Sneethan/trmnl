@@ -4,7 +4,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>Departure preview | Transit Victoria</title>
+  <title>Departure preview | Transport Victoria</title>
   <style>
     {% include "_settings.css" %}
     body { color-scheme: dark; background: #151515; }
@@ -13,7 +13,7 @@
     h1 { font-size: 28px; margin-bottom: 22px; font-weight: 500; }
     .workspace { display: grid; grid-template-columns: minmax(290px,330px) minmax(0,1fr); gap: 28px; }
     .card { padding: 22px; align-self: start; border-color: #414141; }
-    label, .hint { color: #bbb; }
+    .hint { color: #bbb; }
     .btn { width: 100%; justify-content: center; color: #191919; font-weight: 650; }
     .toolbar { display: flex; flex-wrap: wrap; gap: 12px; align-items: end; margin-bottom: 16px; }
     .toolbar div { flex: 1 1 150px; }
@@ -40,10 +40,7 @@
   </style>
 </head>
 <body>
-  <header class="topbar">
-    <span class="topbar-logo">T</span>
-    <span class="topbar-title">Transit Victoria for TRMNL</span>
-  </header>
+  {% include "_brand.html" %}
   <main>
     <h1>Departure preview</h1>
     <div class="workspace">
@@ -153,7 +150,7 @@
       feedback.textContent = views === samples ? '' : 'Showing the previous selection.';
     }
     form.addEventListener('input', event => {
-      if (event.target !== clock) markChanged();
+      if (event.target !== clock && event.target !== directionFilter) markChanged();
     });
     sample.onclick = () => {
       views = samples;

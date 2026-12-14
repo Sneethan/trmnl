@@ -19,6 +19,7 @@ from .trmnl_client import TRMNLClient
 scheduler = AsyncIOScheduler()
 MELBOURNE_TZ = ZoneInfo("Australia/Melbourne")
 SUPPORTED_ROUTE_TYPES = {0, 3, *STOP_MODES}
+MAX_DIRECTIONS = 3
 # Transport Victoria weekend Night Tram map, effective 1 February 2026.
 # This marks a route, independent of the time of the individual departure.
 NIGHT_TRAM_ROUTES = frozenset({"19", "67", "75", "86", "96", "109"})
@@ -33,6 +34,9 @@ jinja_env = jinja2.Environment(
     loader=jinja2.FileSystemLoader(_template_dir),
     autoescape=jinja2.select_autoescape(["html"]),
 )
+
+
+jinja_env.globals.update(max_directions=MAX_DIRECTIONS, night_trams=sorted(NIGHT_TRAM_ROUTES))
 
 
 def _clamped_seconds(value: int | None, default: int) -> int:
@@ -399,8 +403,10 @@ async def setup_page(
 def _selection(route_type: int, service: list[str], clock_format: int) -> list[dict] | None:
     if clock_format not in (12, 24):
         raise HTTPException(422, "Choose a 12 or 24 hour clock")
-    if route_type not in STOP_MODES or not service or "all" in service:
+    if route_type not in STOP_MODES:
         return None
+    if not service or len(set(service)) > MAX_DIRECTIONS:
+        raise HTTPException(422, f"Choose between 1 and {MAX_DIRECTIONS} directions.")
     pairs = []
     for value in dict.fromkeys(service):
         try:

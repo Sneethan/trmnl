@@ -18,9 +18,11 @@ A Python/FastAPI backend that fetches Melbourne train, bus and tram departures f
 
 ## Bus and tram stop boards (prototype)
 
-Choose Bus or Tram in setup or Manage, then search for a stop. Use the API ID returned by search. The number printed on a pole can differ. Each board covers one stop and one mode. Search results include the suburb and route numbers. Leave **All directions** selected or choose individual destinations under each route. For example, at Reservoir Station/Edwardes St select 553 towards Preston and 561 towards Macleod.
+Choose Bus or Tram in setup or Manage, then search for a stop. Use the API ID returned by search. The number printed on a pole can differ. Each board covers one stop and one mode. Search results include the suburb and route numbers. Select up to three directions. Each checked destination counts separately. At busy stops, filter by route or destination and remove selections above the list. For example, at Reservoir Station/Edwardes St select 553 towards Preston and 561 towards Macleod.
 
-Setup and Manage use PTV departures to identify active services. For additional directions, the server checks for a positive stop sequence in that direction. PTV can include the opposite side of a route with sequence zero. The public plugin stores the selected route and direction IDs in SQLite. A null selection includes all directions. The existing startup migration adds these settings automatically.
+The settings picker uses the mode pictograms and tram palette from the PTV Master Style Guide 2018 (Colour, sections 1.0.9, 1.0.12, 1.0.13 and 1.0.15). The regional train uses the train pictogram in regional purple. Unknown trams use tram green. Bus orange follows the metropolitan bus route colour in [Transport Victoria’s GTFS Schedule](https://opendata.transport.vic.gov.au/dataset/gtfs-schedule/resource/8af7737c-5c9e-4022-aa98-911aa04370a7). Night Tram badges use the same crescent and route list as the e-ink boards.
+
+Setup and Manage use PTV departures to identify active services. For additional directions, the server checks for a positive stop sequence in that direction. PTV can include the opposite side of a route with sequence zero. The public plugin stores the selected route and direction IDs in SQLite. Existing unfiltered installations continue to show all directions until edited. New bus and tram settings require one to three selections. The existing startup migration adds these settings automatically.
 
 The public plugin groups services by route and direction in order of next departure. Full and half-vertical views show up to four groups, and half-horizontal and quadrant views show two. Each group shows up to three times. Choose a 12-hour (default) or 24-hour Melbourne clock. Bold times use PTV estimates. Regular times use the timetable. Past departures are removed when rendering. The display changes only when TRMNL refreshes.
 
@@ -168,7 +170,7 @@ Four layout variants are rendered for each request:
 | `half_vertical.html` | 400×480 | `markup_half_vertical` |
 | `quadrant.html` | 400×240 | `markup_quadrant` |
 
-Bus and tram views share `stop_board.html`, with the stop name in the header and Transport Vic and the update time in the shared title bar. Each rail template inherits one layout and a sibling title bar from `_view.html`. The PID components live in `_pid.html`. Shared board styles in `_board.css` use a view-specific selector to keep them inside their mashup slot.
+Bus and tram views share `stop_board.html`, with the stop name in the header and Transport Victoria and the update time in the shared title bar. Each rail template inherits one layout and a sibling title bar from `_view.html`. The PID components live in `_pid.html`. Shared board styles in `_board.css` use a view-specific selector to keep them inside their mashup slot.
 
 The full view switches between a landscape platform board and a portrait escalator board using `.screen--portrait`. The portrait layout follows [TransportVic’s pre-platform portrait display](https://github.com/TransportVic/vic-pid/blob/master/static/css/metro-lcd/pre-plat-portrait.css). It shows the scheduled time and destination beside the platform and estimated time, followed by one column of up to 15 stops or two balanced columns for longer patterns. Up to four following departures appear at the bottom.
 

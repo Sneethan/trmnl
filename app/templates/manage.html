@@ -4,43 +4,19 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Transit Victoria — {% if mode == 'setup' %}Setup{% else %}Settings{% endif %}</title>
+  <title>Transport Victoria — {% if mode == 'setup' %}Setup{% else %}Settings{% endif %}</title>
   <style>
     {% include "_settings.css" %}
   </style>
 </head>
 <body>
-  <div class="topbar">
-    <div class="topbar-logo">T</div>
-    <span class="topbar-title">Transit Victoria for TRMNL</span>
-  </div>
-
-  <div class="wrap">
-    {% if mode == 'setup' %}
-    <h1>Welcome to Transit Victoria</h1>
-    <p class="subtitle">Choose your stop or station to get started</p>
-    {% else %}
-    <h1>Settings</h1>
-    <p class="subtitle">Configure your departure display</p>
-    {% endif %}
-
+  {% include "_brand.html" %}
+  <main class="wrap">
+    <h1>{{ 'Set up departures' if mode == 'setup' else 'Departure settings' }}</h1>
     {% if message %}
-    <div class="msg {{ 'msg-ok' if message_type == 'success' else 'msg-err' }}">{{ message }}</div>
+    <div role="status" class="msg {{ 'msg-ok' if message_type == 'success' else 'msg-err' }}">{{ message }}</div>
     {% endif %}
-
     <div class="card">
-      {% if mode != 'setup' %}
-      <div class="current">
-        <div class="current-icon">
-          <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M12 2C8 2 4 3.5 4 7v9.5C4 18.43 5.57 20 7.5 20L6 21.5v.5h2l2-2h4l2 2h2v-.5L16.5 20c1.93 0 3.5-1.57 3.5-3.5V7c0-3.5-4-5-8-5zM7.5 17c-.83 0-1.5-.67-1.5-1.5S6.67 14 7.5 14s1.5.67 1.5 1.5S8.33 17 7.5 17zm3.5-6H6V7h5v4zm2 0V7h5v4h-5zm3.5 6c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5z"/></svg>
-        </div>
-        <div>
-          <div class="current-label">Current stop</div>
-          <div class="current-value">{{ station_name }} <span style="font-weight:400;color:rgb(143 143 143);">{{ services[route_type|int] }}{% if route_type|int == 0 and platform_numbers %} &middot; Plat {{ platform_numbers }}{% endif %}</span></div>
-        </div>
-      </div>
-      {% endif %}
-
       <form method="POST" action="{% if mode == 'setup' %}/setup/save{% else %}/manage/save{% endif %}" id="settings-form">
         {% if mode == 'setup' %}
         <input type="hidden" name="callback_url" value="{{ callback_url }}">
@@ -54,7 +30,7 @@
 
         <div class="btn-row">
           {% if mode == 'setup' %}
-          <button type="submit" class="btn">Save & Continue</button>
+          <button type="submit" class="btn">Save and continue</button>
           <a class="back-link" href="{{ callback_url }}">Skip setup</a>
           {% else %}
           <button type="submit" class="btn">Save settings</button>
@@ -65,7 +41,7 @@
         </div>
       </form>
     </div>
-  </div>
+  </main>
 
   <script>
     {% include "_picker.js" %}

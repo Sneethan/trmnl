@@ -134,7 +134,7 @@ class PipelineTests(unittest.IsolatedAsyncioTestCase):
                 self.assertIn(f"{service} departures", html)
                 self.assertEqual(html.count('class="title_bar"'), 1)
                 self.assertRegex(html, r'Updated \d{1,2}:\d{2} [ap]m')
-                self.assertIn('<span class="title">Transport Vic</span>', html)
+                self.assertIn('<span class="title">Transport Victoria</span>', html)
                 self.assertIn("A &amp; B Station", html)
                 self.assertIn("Direction 2", html)
                 self.assertNotIn("Direction 5", html)
@@ -214,11 +214,30 @@ class PipelineTests(unittest.IsolatedAsyncioTestCase):
         form = dict(uuid="user", stop_id=10, station_name="Example", route_type=2)
         invalid = await self.app_client.post("/manage/save", data={**form, "service": "oops"})
         self.assertEqual(invalid.status_code, 422)
-        await self.app_client.post("/manage/save", data={**form, "service": "all"})
+        reset = await self.app_client.post("/manage/save", data={**form, "route_type": 0})
+        self.assertEqual(reset.status_code, 200)
         await main.db.set_cached_departures("user", {"departures": []}, user["updated_at"])
         user = await main.db.get_user("user")
         self.assertIsNone(user["cached_departures"])
         self.assertIsNone(user["selected_services"])
+
+    async def test_route_limit_applies_to_all_forms(self):
+        await main.db.init_db()
+        await main.db.create_user("user", "fixture")
+        self.enterContext(patch.object(main.settings, "dev_preview", True))
+        async with self.client_class(transport=httpx.ASGITransport(app=preview.create_app()),
+                                     base_url="http://test") as dev:
+            for values in ([], ["all"], ["42:1", "42:2", "42:3", "42:4"]):
+                form = dict(stop_id=10, station_name="Test", route_type=2, service=values)
+                for client, path, extra in [
+                    (self.app_client, "/manage/save", {"uuid": "user"}),
+                    (self.app_client, "/setup/save", {"callback_url": "/done"}),
+                    (dev, "/dev/preview/render", {}),
+                ]:
+                    result = await client.post(path, data={**form, **extra})
+                    self.assertEqual(result.status_code, 422, (values, path))
+        self.assertEqual((await main.db.get_user("user"))["route_type"], 0)
+        self.assertFalse(self.requests)
 
     async def test_switch_to_tram_in_manage(self):
         await main.db.init_db()
@@ -226,7 +245,7 @@ class PipelineTests(unittest.IsolatedAsyncioTestCase):
         await main.db.set_cached_departures("user", {"departures": [], "route_type": 0})
         response = await self.app_client.post("/manage/save", data={
             "uuid": "user", "stop_id": 10, "station_name": "Test stop", "route_type": 1,
-            "platform_numbers": "1,2",
+            "platform_numbers": "1,2", "service": ["42:1", "42:2", "42:3"],
         })
         self.assertEqual(response.status_code, 200)
         self.assertIn('<option value="1" selected>Tram</option>', response.text)
