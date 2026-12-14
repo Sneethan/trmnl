@@ -1,0 +1,201 @@
+{% set services = {2: 'Bus', 1: 'Tram', 0: 'Train', 3: 'V/Line'} %}
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Departure preview | Transit Victoria</title>
+  <style>
+    {% include "_settings.css" %}
+    body { color-scheme: dark; background: #151515; }
+    .topbar { border-bottom: 1px solid #363636; padding: 16px 4vw; }
+    .topbar small { margin-left: auto; color: #bbb; }
+    main { width: 92%; max-width: 1480px; margin: 32px auto; }
+    h1 { font-size: 28px; margin-bottom: 22px; font-weight: 500; }
+    .workspace { display: grid; grid-template-columns: minmax(290px,330px) minmax(0,1fr); gap: 28px; }
+    .card { padding: 22px; align-self: start; border-color: #414141; }
+    label, .hint { color: #bbb; }
+    .btn { width: 100%; justify-content: center; color: #191919; font-weight: 650; }
+    .toolbar { display: flex; flex-wrap: wrap; gap: 12px; align-items: end; margin-bottom: 16px; }
+    .toolbar div { flex: 1 1 150px; }
+    .toolbar select { padding-right: 30px; }
+    .toolbar button, #sample { background: #242424; color: #eee; font: inherit; font-size: 14px;
+      border: 1px solid #555; border-radius: 8px; cursor: pointer; padding: 10px 14px; }
+    .toolbar button[aria-pressed=true] { border-color: #f8654b; }
+    .stage { display: grid; place-items: center; background: #242424; border-radius: 10px;
+      min-height: 320px; padding: 24px; }
+    #viewport { min-width: 0; width: 100%; display: grid; justify-items: center; }
+    #paper { position: relative; box-shadow: 0 3px 16px #0005; }
+    iframe { border: 0; position: absolute; left: 0; top: 0; transform-origin: top left; }
+    .caption { display: flex; flex-wrap: wrap; align-items: center; margin-top: 16px; gap: 12px; }
+    #dimensions { margin-left: auto; font-variant-numeric: tabular-nums; color: #bbb; font-size: 13px; }
+    #source { font-size: 14px; }
+    #feedback { margin-top: 12px; font-size: 13px; color: #ffad9f; }
+    #feedback:empty { margin: 0; }
+    @media(max-width: 840px) {
+      .workspace { grid-template-columns: minmax(0,1fr); gap: 20px; }
+      main { margin: 20px auto; }
+      .stage { min-height: 0; padding: 12px; }
+      .toolbar div { flex-basis: 135px; }
+      .topbar small { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <span class="topbar-logo">T</span>
+    <span class="topbar-title">Transit Victoria for TRMNL</span>
+    <small>Development preview</small>
+  </header>
+  <main>
+    <h1>Departure preview</h1>
+    <div class="workspace">
+      <form class="card" id="settings-form" action="/dev/preview/render" method="post">
+        {% include "_picker.html" %}
+        {% include "_clock_field.html" %}
+        <button type="submit" class="btn">Load live departures</button>
+        <p role="status" id="feedback"></p>
+      </form>
+      <section aria-label="Display simulator">
+        <div class="toolbar">
+          <div>
+            <label for="device">Screen</label>
+            <select id="device">
+              <option value="800,480">800 × 480</option>
+              <option value="1040,780">1040 × 780</option>
+            </select>
+          </div>
+          <div>
+            <label for="slot">Layout</label>
+            <select id="slot">
+              <option value="markup">Full</option>
+              <option value="markup_half_horizontal">Half horizontal</option>
+              <option value="markup_half_vertical">Half vertical</option>
+              <option value="markup_quadrant">Quadrant</option>
+            </select>
+          </div>
+          <button id="portrait" aria-pressed="false">Portrait</button>
+          <button id="dark" aria-pressed="false">Dark mode</button>
+        </div>
+        <div class="stage">
+          <div id="viewport"><div id="paper">
+            <iframe title="Rendered departure board" sandbox="" referrerpolicy="no-referrer"></iframe>
+          </div></div>
+        </div>
+        <div class="caption">
+          <span id="source" role="status">Sample departures</span>
+          <span id="dimensions"></span>
+          <button id="sample" hidden>Show sample</button>
+        </div>
+        <p class="hint">Browser simulation. Layout and theme changes reuse the same snapshot. Nothing is saved or sent to TRMNL.</p>
+      </section>
+    </div>
+  </main>
+  <script>
+    {% include "_picker.js" %}
+
+    const form = document.getElementById('settings-form');
+    const feedback = document.getElementById('feedback');
+    const source = document.getElementById('source');
+    const sample = document.getElementById('sample');
+    const device = document.getElementById('device');
+    const slot = document.getElementById('slot');
+    const portrait = document.getElementById('portrait');
+    const dark = document.getElementById('dark');
+    const clock = document.getElementById('clock_format');
+    const paper = document.getElementById('paper');
+    const frame = document.querySelector('iframe');
+    const viewport = document.getElementById('viewport');
+    const samples = {{ samples|tojson }};
+    let views = samples;
+    let version = 0;
+    let loading = false;
+    const pressed = button => button.getAttribute('aria-pressed') === 'true';
+
+    function scaleBoard() {
+      const scale = Math.min(1, viewport.clientWidth / frame.width);
+      paper.style.width = frame.width * scale + 'px';
+      paper.style.height = frame.height * scale + 'px';
+      frame.style.transform = 'scale(' + scale + ')';
+      document.getElementById('dimensions').textContent =
+        frame.width + ' × ' + frame.height + ' px · ' + Math.round(scale * 100) + '%';
+    }
+
+    function draw() {
+      let [width, height] = device.value.split(',').map(Number);
+      const large = width >= 1024;
+      if (pressed(portrait)) [width, height] = [height, width];
+      if (['markup_half_vertical', 'markup_quadrant'].includes(slot.value)) width /= 2;
+      if (['markup_half_horizontal', 'markup_quadrant'].includes(slot.value)) height /= 2;
+      frame.width = width;
+      frame.height = height;
+      const classes = ['screen', large ? 'screen--lg' : '', pressed(portrait) ? 'screen--portrait' : '',
+                       pressed(dark) ? 'screen--dark-mode' : ''].join(' ');
+      document.getElementById('clock-field').hidden = !views[24];
+      const board = (views[clock.value] || views[12])[slot.value];
+      frame.srcdoc = `<!doctype html><meta charset="utf-8"><style>
+        {% include "_preview_screen.css" %}
+      </style><body class="${classes}">${board}</body>`;
+      scaleBoard();
+    }
+
+    for (const button of [portrait, dark]) {
+      button.onclick = () => {
+        button.setAttribute('aria-pressed', String(!pressed(button)));
+        draw();
+      };
+    }
+    device.onchange = slot.onchange = clock.onchange = draw;
+    new ResizeObserver(scaleBoard).observe(viewport);
+    draw();
+
+    function markChanged() {
+      version++;
+      if (loading) save.disabled = false;
+      loading = false;
+      save.textContent = 'Load live departures';
+      feedback.textContent = views === samples ? '' : 'Showing the previous selection. Load departures to update.';
+    }
+    form.addEventListener('input', event => {
+      if (event.target !== clock) markChanged();
+    });
+    sample.onclick = () => {
+      views = samples;
+      source.textContent = 'Sample departures';
+      sample.hidden = true;
+      markChanged();
+      draw();
+    };
+    form.onsubmit = async event => {
+      event.preventDefault();
+      if (save.disabled) return;
+      const request = ++version;
+      loading = true;
+      save.disabled = true;
+      save.textContent = 'Loading...';
+      feedback.textContent = '';
+      try {
+        const response = await fetch(form.action, {method: 'POST', body: new FormData(form)});
+        const data = await response.json();
+        if (request !== version) return;
+        if (!response.ok) {
+          feedback.textContent = typeof data.detail === 'string' ? data.detail : 'Check the stop and service settings.';
+          return;
+        }
+        views = data;
+        source.textContent = 'Live snapshot · ' + stationNameInput.value;
+        sample.hidden = false;
+        draw();
+      } catch {
+        if (request === version) feedback.textContent = 'Unable to load departures. Please try again.';
+      } finally {
+        if (request === version) {
+          loading = false;
+          save.disabled = false;
+          save.textContent = views !== samples ? 'Refresh departures' : 'Load live departures';
+        }
+      }
+    };
+  </script>
+</body>
+</html>

@@ -1,3 +1,4 @@
+import asyncio
 import hashlib
 import re
 import hmac
@@ -22,6 +23,9 @@ def _matches_search_term(stop_name: str, term: str) -> bool:
 
 def _is_railway_stop(stop_name: str) -> bool:
     return bool(re.search(r"\b(?:Railway|Railway\s+Station)\b\s*$", stop_name, flags=re.IGNORECASE))
+
+
+STOP_MODES = {1: "Tram", 2: "Bus"}
 
 
 class PTVClient:
@@ -50,6 +54,7 @@ class PTVClient:
         route_type: int = 0,
         max_results: int = 6,
         platform_numbers: list[int] | None = None,
+        selected: set[tuple[int, int]] | None = None,
     ) -> list[dict]:
         """Get upcoming departures from a stop."""
         path = f"/v3/departures/route_type/{route_type}/stop/{stop_id}"
@@ -58,24 +63,88 @@ class PTVClient:
             params["platform_numbers"] = platform_numbers
         params["max_results"] = max_results
         params["expand"] = ["run", "direction"]
-        query = urlencode(params, doseq=True)
-        full_path = f"{path}?{query}"
-
-        url = self._sign_url(full_path)
-
+        if route_type in STOP_MODES:
+            params["expand"].append("route")
         async with httpx.AsyncClient() as client:
-            response = await client.get(url)
-            response.raise_for_status()
-            data = response.json()
+            async def fetch(pair=None):
+                endpoint = path
+                query = params.copy()
+                if pair:
+                    endpoint += f"/route/{pair[0]}"
+                    query["direction_id"] = pair[1]
+                url = self._sign_url(f"{endpoint}?{urlencode(query, doseq=True)}")
+                response = await client.get(url)
+                response.raise_for_status()
+                return self._process_departures(response.json(), route_type)
 
-        return self._process_departures(data)[:max_results]
+            departures = await fetch()
+            if route_type not in STOP_MODES:
+                return departures[:max_results]
 
-    def _process_departures(self, data: dict) -> list[dict]:
+            if selected:
+                # Only query individual routes when the stop-wide response
+                # doesn't cover a requested direction. Bound extra requests.
+                by_pair = {pair: [] for pair in sorted(selected)}
+                for dep in departures:
+                    pair = (dep["route_id"], dep["direction_id"])
+                    if pair in by_pair:
+                        by_pair[pair].append(dep)
+                sparse = sorted(by_pair, key=lambda pair: len(by_pair[pair]))
+                for pair in sparse[:3]:
+                    if len(by_pair[pair]) >= 3:
+                        break
+                    try:
+                        extra = await fetch(pair)
+                    except httpx.HTTPError:
+                        continue
+                    matches = [d for d in extra if (d["route_id"], d["direction_id"]) == pair]
+                    if len(matches) > len(by_pair[pair]):
+                        by_pair[pair] = matches
+                departures = [d for group in by_pair.values() for d in group]
+
+        return sorted(departures, key=lambda d: d["estimated_departure_utc"] or d["scheduled_departure_utc"])
+
+    async def stop_services(self, stop_id: int, route_type: int, route_ids: list[int]) -> list[dict]:
+        """Use observed services first. Check inactive directions against the route stop list."""
+        deps = await self.get_departures(stop_id, route_type, max_results=3)
+        options = {
+            (d["route_id"], d["direction_id"]): {
+                k: d[k] for k in ("route_id", "direction_id", "route_number", "destination")
+            } for d in deps
+        }
+        routes = {d["route_id"]: d["route_number"] for d in deps}
+        async with httpx.AsyncClient() as client:
+            async def read(path):
+                response = await client.get(self._sign_url("/v3/" + path))
+                response.raise_for_status()
+                return response.json()
+
+            async def check_route(rid):
+                directions = await read(f"directions/route/{rid}")
+                for direction in directions.get("directions", []):
+                    did = direction["direction_id"]
+                    if (rid, did) in options:
+                        continue
+                    stops = await read(f"stops/route/{rid}/route_type/{route_type}?direction_id={did}")
+                    if not any(s["stop_id"] == stop_id for s in stops.get("stops", [])):
+                        continue
+                    if rid not in routes:
+                        routes[rid] = (await read(f"routes/{rid}"))["route"]["route_number"]
+                    options[rid, did] = dict(route_id=rid, direction_id=did,
+                                             route_number=str(routes[rid]), destination=direction["direction_name"])
+
+            ids = sorted(routes.keys() | set(route_ids))
+            for start in range(0, len(ids), 4):
+                await asyncio.gather(*(check_route(rid) for rid in ids[start:start + 4]))
+        return sorted(options.values(), key=lambda d: (d["route_number"], d["destination"]))
+
+    def _process_departures(self, data: dict, route_type: int = 0) -> list[dict]:
         """Transform PTV response into display-ready format."""
         departures = []
 
         for dep in data.get("departures", []):
-            run = data.get("runs", {}).get(str(dep["run_id"]), {})
+            runs = data.get("runs", {})
+            run = runs.get(str(dep.get("run_ref"))) or runs.get(str(dep.get("run_id")), {})
             direction = data.get("directions", {}).get(str(dep["direction_id"]), {})
 
             scheduled = datetime.fromisoformat(
@@ -90,6 +159,18 @@ class PTVClient:
                 departure_time = scheduled
 
             destination = run.get("destination_name") or direction.get("direction_name") or "Unknown"
+            if route_type in STOP_MODES:
+                route = data.get("routes", {}).get(str(dep["route_id"]), {})
+                departures.append({
+                    "route_id": dep["route_id"],
+                    "direction_id": dep["direction_id"],
+                    "route_number": str(route.get("route_number") or "\u2013"),
+                    "destination": direction.get("direction_name") or destination,
+                    "scheduled_departure_utc": scheduled.astimezone(timezone.utc).isoformat(),
+                    "estimated_departure_utc": departure_time.astimezone(timezone.utc).isoformat() if estimated else None,
+                })
+                continue
+
             platform = dep.get("platform_number")
             is_express = (run.get("express_stop_count") or 0) > 0
 
@@ -146,7 +227,7 @@ class PTVClient:
 
     async def search_stops(self, term: str, route_type: int = 0) -> list[dict]:
         """Search for stops by name, filtered to a route type."""
-        path = f"/v3/search/{quote(term)}"
+        path = f"/v3/search/{quote(term, safe='')}"
         params = {"route_types": route_type}
         full_path = f"{path}?{urlencode(params, doseq=True)}"
 
@@ -156,6 +237,22 @@ class PTVClient:
             response = await client.get(url)
             response.raise_for_status()
             data = response.json()
+
+        if route_type in STOP_MODES:
+            matches = [
+                {
+                    "stop_id": s["stop_id"], "stop_name": s["stop_name"].strip(),
+                    "suburb": s.get("stop_suburb") or "",
+                    "routes": [{"id": r["route_id"], "number": r["route_number"]}
+                               for r in s.get("routes") or []],
+                }
+                for s in data.get("stops", [])
+                if s.get("route_type", route_type) == route_type
+                and all(word in (s["stop_name"] + " " + (s.get("stop_suburb") or "")).lower()
+                        for word in term.lower().split())
+            ]
+            # PTV may match words across the suburb and street names.
+            return sorted(matches, key=lambda stop: term.strip().lower() not in stop["stop_name"].lower())
 
         stops = [
             s for s in data.get("stops", [])

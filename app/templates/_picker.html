@@ -1,0 +1,36 @@
+        <input type="hidden" name="stop_id" id="stop_id" value="{{ stop_id }}">
+        <input type="hidden" name="station_name" id="station_name_hidden" value="{{ station_name }}">
+
+        <div class="field">
+          <label for="route_type">Service type</label>
+          <select name="route_type" id="route_type">
+            {% for code, name in services.items() %}
+            <option value="{{ code }}"{% if route_type|int == code %} selected{% endif %}>{{ name }}</option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="search">Search stops and stations</label>
+          <input type="text" id="search" placeholder="e.g. Flinders Street" autocomplete="off">
+          <div class="search-results" id="results"></div>
+        </div>
+
+        <div class="field">
+          <label for="platform_numbers">Platform filter</label>
+          <input type="text" name="platform_numbers" id="platform_numbers" value="{{ platform_numbers or '' }}" placeholder="e.g. 1,2">
+          <p class="hint" id="platform_hint">Comma-separated. Leave blank for all platforms.</p>
+        </div>
+
+        <div id="stop-settings" hidden>
+          <fieldset id="directions">
+            <legend>Routes and directions</legend>
+            <label><input type="checkbox" id="all-services" name="service" value="all" checked>All directions</label>
+            <div id="choices"></div>
+            <p id="direction-note" role="status"></p>
+            <button type="button" id="retry" hidden>Retry loading directions</button>
+          </fieldset>
+          {% if not preview %}
+          {% include "_clock_field.html" %}
+          {% endif %}
+        </div>

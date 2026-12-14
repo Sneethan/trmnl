@@ -1,0 +1,17 @@
+/* Local substitutes for the TRMNL host wrappers, isolated in a sandboxed frame. */
+* { box-sizing: border-box; }
+.screen {
+  --black: #000; --white: #fff;
+  margin: 0; width: 100vw; height: 100vh; overflow: hidden;
+  display: flex; flex-direction: column; background: #fff; color: #000;
+  font-family: Arial, sans-serif;
+}
+.screen--dark-mode { background: #000; color: #fff; }
+.layout { width: 100%; display: flex; flex-direction: column; flex: 1; min-height: 0; overflow: hidden; }
+.layout:not(.tv-stop) { padding: 8px; }
+.table { border-collapse: collapse; width: 100%; text-align: left; }
+.title_bar { display: flex; align-items: center; gap: 8px; height: 36px; padding: 4px 8px; }
+.title_bar .image { width: 24px; height: 24px; object-fit: contain; }
+.screen--dark-mode .image { filter: invert(1); }
+.title_bar .title { font-weight: bold; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.title_bar .instance { margin-left: auto; font-size: 13px; white-space: nowrap; }

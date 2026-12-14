@@ -13,12 +13,12 @@ from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 
 from . import database as db
 from .config import settings
-from .ptv_client import PTVClient
+from .ptv_client import PTVClient, STOP_MODES
 from .trmnl_client import TRMNLClient
 
 scheduler = AsyncIOScheduler()
 MELBOURNE_TZ = ZoneInfo("Australia/Melbourne")
-SUPPORTED_ROUTE_TYPES = {0, 3}
+SUPPORTED_ROUTE_TYPES = {0, 3, *STOP_MODES}
 
 # Pending settings from setup page, keyed by access_token.
 # Applied when the /install/success webhook arrives.
@@ -64,7 +64,7 @@ def _cache_expires_at(data: dict, fetched_at: datetime) -> datetime:
             or first_departure.get("scheduled_departure_utc")
         )
         if departure_at is not None:
-            grace = _clamped_seconds(settings.departure_cache_grace_seconds, 60)
+            grace = 0 if data.get("route_type") in STOP_MODES else _clamped_seconds(settings.departure_cache_grace_seconds, 60)
             candidates.append(departure_at + timedelta(seconds=grace))
     else:
         no_departures_ttl = _clamped_seconds(settings.no_departures_cache_seconds, 30)
@@ -96,6 +96,30 @@ def _should_force_refresh(request: Request, form=None) -> bool:
     return False
 
 
+def _clock(at: datetime, clock_format: int) -> str:
+    local = at.astimezone(MELBOURNE_TZ)
+    if clock_format == 24:
+        return local.strftime("%H:%M")
+    return local.strftime("%I:%M%p").lstrip("0").lower()
+
+
+def _stop_rows(departures: list[dict], now: datetime, clock_format: int = 12) -> list[dict]:
+    """Keep absolute Melbourne times readable throughout a device refresh cycle."""
+    groups = {}
+    for dep in departures:
+        estimate = _parse_instant(dep.get("estimated_departure_utc"))
+        at = estimate or _parse_instant(dep.get("scheduled_departure_utc"))
+        if at is None or at < now:
+            continue
+        key = (dep["route_id"], dep["direction_id"])
+        row = groups.setdefault(key, {
+            "number": dep["route_number"], "destination": dep["destination"], "times": [],
+        })
+        if len(row["times"]) < 3:
+            row["times"].append({"label": _clock(at, clock_format), "live": estimate is not None})
+    return list(groups.values())
+
+
 def _build_render_context(data: dict) -> dict:
     """Attach render metadata without persisting it into the PTV cache."""
     now_utc = datetime.now(timezone.utc)
@@ -103,6 +127,9 @@ def _build_render_context(data: dict) -> dict:
     render_slot = int(now_utc.timestamp() // freshness_seconds)
     rendered_at_utc = datetime.fromtimestamp(render_slot * freshness_seconds, tz=timezone.utc)
     context = dict(data)
+    if data.get("route_type") in STOP_MODES:
+        context["service"] = STOP_MODES[data["route_type"]]
+        context["rows"] = _stop_rows(data["departures"], now_utc, data.get("clock_format", 12))
     context["rendered_at_utc"] = rendered_at_utc.isoformat()
     context["refresh_slot"] = render_slot
     return context
@@ -119,6 +146,12 @@ VIEW_TEMPLATES = {
 def render_views(data: dict) -> dict[str, str]:
     """Render all TRMNL slots with the same snapshot and refresh marker."""
     context = _build_render_context(data)
+    if "rows" in context:
+        board = jinja_env.get_template("stop_board.html")
+        return {
+            key: board.render(panel=template.removesuffix(".html"), **context)
+            for key, template in VIEW_TEMPLATES.items()
+        }
     return {
         key: jinja_env.get_template(template).render(**context)
         for key, template in VIEW_TEMPLATES.items()
@@ -135,19 +168,31 @@ async def fetch_departure_data(
     stop_id: int,
     route_type: int = 0,
     platform_numbers: list[int] | None = None,
+    selected_services: list[dict] | None = None,
+    clock_format: int = 12,
 ) -> dict:
     """Fetch PTV departures + stopping pattern — shared by push mode and markup endpoint."""
     route_type = _validate_route_type(route_type)
-    if route_type == 3:
+    if route_type != 0:
         platform_numbers = None
     ptv = PTVClient(settings.ptv_dev_id, settings.ptv_api_key)
 
     departures = await ptv.get_departures(
         stop_id=stop_id,
         route_type=route_type,
-        max_results=6,
+        max_results=12 if route_type in STOP_MODES else 6,
+        selected={(s["route_id"], s["direction_id"]) for s in selected_services or []},
         platform_numbers=platform_numbers,
     )
+
+    if route_type in STOP_MODES:
+        return {
+            "departures": departures,
+            "route_type": route_type,
+            "stop_id": stop_id,
+            "clock_format": clock_format,
+            "updated_at": _clock(datetime.now(timezone.utc), clock_format),
+        }
 
     stops = []
     if departures:
@@ -209,7 +254,9 @@ async def _get_fresh_data(user: dict, force_refresh: bool = False) -> dict:
                 cached_data = json.loads(cached_json)
             except (TypeError, json.JSONDecodeError):
                 cached_data = None
-            if cached_data is not None:
+            if cached_data is not None and (
+                route_type not in STOP_MODES or "clock_format" in cached_data
+            ):
                 now = datetime.now(timezone.utc)
                 if now < _cache_expires_at(cached_data, last_fetch):
                     return cached_data
@@ -219,10 +266,13 @@ async def _get_fresh_data(user: dict, force_refresh: bool = False) -> dict:
     data = await fetch_departure_data(
         stop_id=user["stop_id"],
         route_type=route_type,
+        selected_services=json.loads(user["selected_services"]) if user.get("selected_services") else None,
+        clock_format=user.get("clock_format") or 12,
         platform_numbers=platform_numbers,
     )
     data["station_name"] = user["station_name"]
-    await db.set_cached_departures(user["uuid"], data)
+    # An in-flight request for the previous stop must not overwrite a settings change.
+    await db.set_cached_departures(user["uuid"], data, user["updated_at"])
     return data
 
 
@@ -342,6 +392,23 @@ async def setup_page(
     )
 
 
+def _selection(route_type: int, service: list[str], clock_format: int) -> list[dict] | None:
+    if clock_format not in (12, 24):
+        raise HTTPException(422, "Choose a 12 or 24 hour clock")
+    if route_type not in STOP_MODES or not service or "all" in service:
+        return None
+    pairs = []
+    for value in dict.fromkeys(service):
+        try:
+            rid, did = map(int, value.split(":"))
+        except ValueError:
+            raise HTTPException(422, "Invalid route or direction")
+        if not (0 < rid <= 2147483647 and 0 <= did <= 2147483647):
+            raise HTTPException(422, "Invalid route or direction")
+        pairs.append({"route_id": rid, "direction_id": did})
+    return pairs
+
+
 @app.post("/setup/save")
 async def setup_save(
     callback_url: str = Form(...),
@@ -351,10 +418,13 @@ async def setup_save(
     route_type: int = Form(0),
     platform_numbers: str = Form(""),
     refresh_minutes: int = Form(5),
+    service: list[str] = Form([]),
+    clock_format: int = Form(12),
 ):
     """Store pending settings and redirect to TRMNL callback to complete install."""
     route_type = _validate_route_type(route_type)
-    if route_type == 3:
+    selected = _selection(route_type, service, clock_format)
+    if route_type != 0:
         platform_numbers = ""
     print(f"[setup/save] token_prefix={token[:12] if token else '(empty)'}..., stop_id={stop_id}, route_type={route_type}, station={station_name}")
     if token:
@@ -367,6 +437,8 @@ async def setup_save(
             "route_type": route_type,
             "platform_numbers": platform_numbers.strip() or None,
             "refresh_minutes": max(1, refresh_minutes),
+            "selected_services": selected,
+            "clock_format": clock_format,
         }
     return RedirectResponse(url=callback_url, status_code=302)
 
@@ -418,6 +490,8 @@ async def install_success(request: Request):
             route_type=pending.get("route_type", 0),
             platform_numbers=pending["platform_numbers"],
             refresh_minutes=pending["refresh_minutes"],
+            selected_services=pending["selected_services"],
+            clock_format=pending["clock_format"],
         )
 
     return {"status": "ok"}
@@ -499,6 +573,8 @@ async def manage_page(uuid: str = Query(...)):
         route_type=user.get("route_type") or 0,
         platform_numbers=user.get("platform_numbers") or "",
         refresh_minutes=user.get("refresh_minutes") or 5,
+        selected_services=json.loads(user["selected_services"] or "[]"),
+        clock_format=user["clock_format"],
         plugin_setting_id=user.get("plugin_setting_id"),
         message=None,
         message_type=None,
@@ -513,9 +589,12 @@ async def manage_save(
     route_type: int = Form(0),
     platform_numbers: str = Form(""),
     refresh_minutes: int = Form(5),
+    service: list[str] = Form([]),
+    clock_format: int = Form(12),
 ):
     route_type = _validate_route_type(route_type)
-    if route_type == 3:
+    selected = _selection(route_type, service, clock_format)
+    if route_type != 0:
         platform_numbers = ""
     print(f"[manage/save] uuid={uuid}, stop_id={stop_id}, route_type={route_type}, station={station_name}")
     user = await db.get_user(uuid)
@@ -530,8 +609,9 @@ async def manage_save(
         route_type=route_type,
         platform_numbers=platforms,
         refresh_minutes=max(1, refresh_minutes),
+        selected_services=selected,
+        clock_format=clock_format,
     )
-    await db.flush_cached_departures(uuid)
 
     user = await db.get_user(uuid)
     template = jinja_env.get_template("manage.html")
@@ -545,6 +625,8 @@ async def manage_save(
         route_type=user.get("route_type") or 0,
         platform_numbers=user.get("platform_numbers") or "",
         refresh_minutes=user.get("refresh_minutes") or 5,
+        selected_services=json.loads(user["selected_services"] or "[]"),
+        clock_format=user["clock_format"],
         plugin_setting_id=user.get("plugin_setting_id"),
         message="Settings saved",
         message_type="success",
@@ -552,6 +634,18 @@ async def manage_save(
 
 
 # ── Station search API ──────────────────────────────────────────────────────
+
+@app.get("/api/stations/services")
+async def stop_services(stop_id: int = Query(gt=0), route_type: int = Query(),
+                        route_id: list[int] = Query(default=[], max_length=40)):
+    if route_type not in STOP_MODES:
+        raise HTTPException(400, "Select a tram or bus stop")
+    ptv = PTVClient(settings.ptv_dev_id, settings.ptv_api_key)
+    try:
+        return {"services": await ptv.stop_services(stop_id, route_type, route_id)}
+    except httpx.HTTPError:
+        raise HTTPException(502, "Unable to load stop directions from PTV") from None
+
 
 @app.get("/api/stations/search")
 async def search_stations(q: str = Query(..., min_length=2), route_type: int = Query(0)):

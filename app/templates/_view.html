@@ -1,13 +1,6 @@
 {% import "_pid.html" as pid %}
 <style>
-  {% for weight, face in [(400, "REGULAR"), (500, "MEDIUM"), (700, "BOLD")] %}
-  @font-face {
-    font-family: "TV Network Sans";
-    font-weight: {{ weight }};
-    font-display: swap;
-    src: url("https://fonts.sneethan.xyz/Network/NETWORKSANS-2019-{{ face }}.TTF") format("truetype");
-  }
-  {% endfor %}
+  {% include "_fonts.css" %}
 
   .layout.tv-{{ panel }},
   .tv-{{ panel }} .table th,
